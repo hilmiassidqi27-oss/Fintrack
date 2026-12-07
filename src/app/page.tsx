@@ -16,6 +16,7 @@ type Budget = { id: string; user_id: string; category_id: string; month: string;
 type SavingsGoal = { id: string; user_id: string; title: string; target_amount: number; target_date: string | null; created_at: string };
 type GoalContribution = { id: string; goal_id: string; user_id: string; amount: number; contribution_date: string; note: string | null };
 type RecurringSchedule = { id: string; user_id: string; title: string; type: TransactionType; amount: number; category_id: string | null; description: string | null; frequency: "daily" | "weekly" | "monthly"; next_run_date: string; schedule_day: number; is_active: boolean };
+type Debt = { id: string; user_id: string; creditor: string; debt_type: "credit_card" | "personal_loan" | "mortgage" | "vehicle" | "paylater" | "other"; principal_amount: number; outstanding_amount: number; monthly_payment: number; interest_rate: number; due_date: string | null; status: "active" | "paid"; notes: string | null };
 const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -46,6 +47,15 @@ export default function Home() {
   const [reportMode, setReportMode] = useState<"month" | "year">("month");
   const [forecastMonths, setForecastMonths] = useState<3 | 6 | 12>(6);
   const [monthlySavingsPlan, setMonthlySavingsPlan] = useState("0");
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [debtCreditor, setDebtCreditor] = useState("");
+  const [debtType, setDebtType] = useState<Debt["debt_type"]>("other");
+  const [debtPrincipal, setDebtPrincipal] = useState("");
+  const [debtOutstanding, setDebtOutstanding] = useState("");
+  const [debtPayment, setDebtPayment] = useState("");
+  const [debtRate, setDebtRate] = useState("0");
+  const [debtDueDate, setDebtDueDate] = useState("");
+  const [debtNotes, setDebtNotes] = useState("");
   const [budgetCategory, setBudgetCategory] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("");
   const [opening, setOpening] = useState(0);
@@ -76,7 +86,7 @@ export default function Home() {
       setLoading(false);
       return;
     }
-    const [profileResult, transactionResult, categoryResult, budgetResult, goalsResult, contributionsResult, recurringResult] = await Promise.all([
+    const [profileResult, transactionResult, categoryResult, budgetResult, goalsResult, contributionsResult, recurringResult, debtResult] = await Promise.all([
       supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
       supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
       supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),
@@ -84,9 +94,10 @@ export default function Home() {
       supabase.from("savings_goals").select("id,user_id,title,target_amount,target_date,created_at").order("created_at", { ascending: false }),
       supabase.from("savings_goal_contributions").select("id,goal_id,user_id,amount,contribution_date,note").order("contribution_date", { ascending: false }),
       supabase.from("recurring_transactions").select("id,user_id,title,type,amount,category_id,description,frequency,next_run_date,schedule_day,is_active").order("next_run_date", { ascending: true }),
+      supabase.from("debts").select("id,user_id,creditor,debt_type,principal_amount,outstanding_amount,monthly_payment,interest_rate,due_date,status,notes").order("created_at", { ascending: false }),
     ]);
-    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error || goalsResult.error || contributionsResult.error || recurringResult.error) {
-      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message, goalsResult.error?.message, contributionsResult.error?.message, recurringResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
+    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error || goalsResult.error || contributionsResult.error || recurringResult.error || debtResult.error) {
+      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message, goalsResult.error?.message, contributionsResult.error?.message, recurringResult.error?.message, debtResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
     } else {
       const balance = Number(profileResult.data?.opening_balance ?? 0);
       setOpening(balance);
@@ -98,6 +109,7 @@ export default function Home() {
       setSavingsGoals((goalsResult.data ?? []) as SavingsGoal[]);
       setGoalContributions((contributionsResult.data ?? []) as GoalContribution[]);
       setRecurringSchedules((recurringResult.data ?? []) as RecurringSchedule[]);
+      setDebts((debtResult.data ?? []) as Debt[]);
       setMessage("Data keuangan berhasil diperbarui.");
     }
     setLoading(false);
@@ -183,6 +195,22 @@ export default function Home() {
   const plannedMonthlySaving = Math.max(0, Number(monthlySavingsPlan) || 0);
   const plannedSavingTotal = plannedMonthlySaving * forecastMonths;
   const forecastHasHistory = completedMonthHistory.some(item => item.income > 0 || item.expense > 0);
+  const activeDebts = debts.filter(item => item.status === "active");
+  const totalOutstandingDebt = activeDebts.reduce((sum, item) => sum + Number(item.outstanding_amount), 0);
+  const monthlyDebtPayments = activeDebts.reduce((sum, item) => sum + Number(item.monthly_payment), 0);
+  const emergencyFundTarget = forecastAverageExpense * 6;
+  const emergencyFundProgress = emergencyFundTarget > 0 ? Math.min(100, Math.max(0, balance) / emergencyFundTarget * 100) : 0;
+  const currentSavingsRate = forecastAverageIncome > 0 ? forecastAverageNet / forecastAverageIncome * 100 : null;
+  const debtToIncome = forecastAverageIncome > 0 ? monthlyDebtPayments / forecastAverageIncome * 100 : null;
+  const financialHealthScore = forecastHasHistory ? Math.max(0, Math.min(100,
+    (currentSavingsRate === null ? 0 : Math.max(0, Math.min(30, currentSavingsRate)) / 30 * 35) +
+    (emergencyFundProgress / 100 * 30) +
+    (debtToIncome === null ? 15 : Math.max(0, 20 - Math.min(20, debtToIncome)) / 20 * 20) +
+    (forecastAverageNet >= 0 ? 15 : 0)
+  )) : null;
+  const spendingPattern = [...new Set(transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(monthKey)).map(tx => categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"))]
+    .map(name => ({ name, current: transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(monthKey) && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === name).reduce((sum, tx) => sum + Number(tx.amount), 0), previous: transactions.filter(tx => tx.type === "expense" && tx.type === "expense" && tx.transaction_date.startsWith(completedMonthHistory[2]?.key ?? "___") && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === name).reduce((sum, tx) => sum + Number(tx.amount), 0) }))
+    .sort((a,b) => b.current-a.current).slice(0,4);
   const allocation = [
     { name: "Kebutuhan", percent: 50, amount: forecastAverageIncome * 0.5 },
     { name: "Keinginan", percent: 30, amount: forecastAverageIncome * 0.3 },
@@ -252,6 +280,40 @@ export default function Home() {
     const { error } = await supabase.from("budgets").delete().eq("id", id);
     if (error) setError(error.message);
     else { setBudgets(current => current.filter(item => item.id !== id)); setMessage("Anggaran berhasil dihapus."); }
+    setBusy(false);
+  }
+
+  async function createDebt(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const principal = Number(debtPrincipal), outstanding = Number(debtOutstanding), payment = Number(debtPayment || 0), rate = Number(debtRate || 0);
+    if (!debtCreditor.trim() || debtCreditor.trim().length > 100 || !Number.isFinite(principal) || principal <= 0 || !Number.isFinite(outstanding) || outstanding < 0 || outstanding > principal || !Number.isFinite(payment) || payment < 0 || !Number.isFinite(rate) || rate < 0 || rate > 100) {
+      setError("Periksa kembali data utang. Sisa utang tidak boleh melebihi pokok awal."); return;
+    }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
+    const { data, error } = await supabase.from("debts").insert({ user_id: auth.user.id, creditor: debtCreditor.trim(), debt_type: debtType, principal_amount: principal, outstanding_amount: outstanding, monthly_payment: payment, interest_rate: rate, due_date: debtDueDate || null, notes: debtNotes.trim() || null, status: outstanding === 0 ? "paid" : "active" }).select("id,user_id,creditor,debt_type,principal_amount,outstanding_amount,monthly_payment,interest_rate,due_date,status,notes").single();
+    if (error) setError(error.message);
+    else { setDebts(current => [data as Debt, ...current]); setDebtCreditor(""); setDebtPrincipal(""); setDebtOutstanding(""); setDebtPayment(""); setDebtRate("0"); setDebtDueDate(""); setDebtNotes(""); setMessage("Utang berhasil dicatat."); }
+    setBusy(false);
+  }
+  async function updateDebtBalance(debt: Debt) {
+    const raw = window.prompt("Masukkan sisa utang terbaru (Rp):", String(debt.outstanding_amount));
+    if (raw === null) return;
+    const amount = Number(raw);
+    if (!Number.isFinite(amount) || amount < 0 || amount > Number(debt.principal_amount)) { setError("Nominal sisa utang tidak valid."); return; }
+    setBusy(true); setError("");
+    const { data, error } = await supabase.from("debts").update({ outstanding_amount: amount, status: amount === 0 ? "paid" : "active", updated_at: new Date().toISOString() }).eq("id", debt.id).select("id,user_id,creditor,debt_type,principal_amount,outstanding_amount,monthly_payment,interest_rate,due_date,status,notes").single();
+    if (error) setError(error.message);
+    else { setDebts(current => current.map(item => item.id === debt.id ? data as Debt : item)); setMessage("Sisa utang berhasil diperbarui."); }
+    setBusy(false);
+  }
+  async function deleteDebt(debt: Debt) {
+    if (!window.confirm("Hapus catatan utang " + debt.creditor + "?")) return;
+    setBusy(true); setError("");
+    const { error } = await supabase.from("debts").delete().eq("id", debt.id);
+    if (error) setError(error.message);
+    else { setDebts(current => current.filter(item => item.id !== debt.id)); setMessage("Catatan utang dihapus."); }
     setBusy(false);
   }
 
@@ -624,6 +686,48 @@ export default function Home() {
       </section>
 
             <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 19 }}>Advanced Personal Finance</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Financial health, dana darurat, pola belanja, dan pengelolaan utang.</p></div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Financial Health Score</div><strong style={{ display: "block", fontSize: 25, marginTop: 5 }}>{financialHealthScore === null ? "—" : Math.round(financialHealthScore) + "/100"}</strong><span className="muted" style={{ fontSize: 11 }}>{financialHealthScore === null ? "Butuh riwayat transaksi" : financialHealthScore >= 80 ? "Kondisi terukur: kuat" : financialHealthScore >= 60 ? "Cukup sehat, masih bisa ditingkatkan" : "Perlu perhatian pada arus kas dan cadangan"}</span></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total sisa utang aktif</div><strong style={{ display: "block", fontSize: 18, marginTop: 7, color: totalOutstandingDebt > 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(totalOutstandingDebt)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rasio cicilan / pemasukan</div><strong style={{ display: "block", fontSize: 18, marginTop: 7 }}>{debtToIncome === null ? "—" : debtToIncome.toFixed(1) + "%"}</strong></div>
+        </div>
+        <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13, marginBottom: 13 }}>
+          <strong style={{ fontSize: 14 }}>Emergency Fund Planner</strong>
+          <p className="muted" style={{ fontSize: 12, margin: "4px 0 10px" }}>Target ilustratif enam bulan pengeluaran rata-rata dari tiga bulan sebelumnya.</p>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, gap: 8 }}><span>Saldo saat ini</span><strong>{formatIDR(Math.max(0,balance))}</strong></div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, gap: 8, marginTop: 4 }}><span>Target dana darurat</span><strong>{formatIDR(emergencyFundTarget)}</strong></div>
+          <div style={{ height: 9, background: "var(--line)", borderRadius: 20, overflow: "hidden", marginTop: 10 }}><div style={{ width: emergencyFundProgress + "%", height: "100%", background: "var(--green)" }}/></div>
+          <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>{emergencyFundTarget > 0 ? emergencyFundProgress.toFixed(1) + "% dari target · Kekurangan " + formatIDR(Math.max(0, emergencyFundTarget - Math.max(0,balance))) : "Catat pengeluaran historis untuk menghitung target dana darurat."}</div>
+        </div>
+        <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13, marginBottom: 13 }}>
+          <strong style={{ fontSize: 14 }}>Spending Pattern</strong>
+          {spendingPattern.length ? spendingPattern.map(item => <div key={item.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}><span>{item.name}</span><strong>{formatIDR(item.current)}</strong></div>) : <p className="muted" style={{ fontSize: 12 }}>Belum ada pengeluaran bulan ini.</p>}
+        </div>
+        <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
+          <strong style={{ fontSize: 14 }}>Debt & Installment Tracker</strong>
+          <p className="muted" style={{ fontSize: 12, margin: "4px 0 10px" }}>Catat kewajiban dan perbarui sisa utang secara manual setelah pembayaran.</p>
+          <form onSubmit={createDebt} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 13 }}>
+            <input required maxLength={100} aria-label="Nama kreditur" placeholder="Kreditur / penyedia" value={debtCreditor} onChange={e => setDebtCreditor(e.target.value)} style={field}/>
+            <select aria-label="Jenis utang" value={debtType} onChange={e => setDebtType(e.target.value as Debt["debt_type"])} style={field}><option value="other">Lainnya</option><option value="credit_card">Kartu kredit</option><option value="personal_loan">Pinjaman pribadi</option><option value="mortgage">KPR</option><option value="vehicle">Kendaraan</option><option value="paylater">Paylater</option></select>
+            <input required type="number" min="1" step="1" aria-label="Pokok awal" placeholder="Pokok awal (Rp)" value={debtPrincipal} onChange={e => setDebtPrincipal(e.target.value)} style={field}/>
+            <input required type="number" min="0" step="1" aria-label="Sisa utang" placeholder="Sisa utang (Rp)" value={debtOutstanding} onChange={e => setDebtOutstanding(e.target.value)} style={field}/>
+            <input type="number" min="0" step="1" aria-label="Cicilan bulanan" placeholder="Cicilan / bulan (Rp)" value={debtPayment} onChange={e => setDebtPayment(e.target.value)} style={field}/>
+            <input type="number" min="0" max="100" step="0.001" aria-label="Bunga tahunan" placeholder="Bunga (%)" value={debtRate} onChange={e => setDebtRate(e.target.value)} style={field}/>
+            <input type="date" aria-label="Tanggal jatuh tempo" value={debtDueDate} onChange={e => setDebtDueDate(e.target.value)} style={field}/>
+            <input maxLength={500} aria-label="Catatan utang" placeholder="Catatan (opsional)" value={debtNotes} onChange={e => setDebtNotes(e.target.value)} style={field}/>
+            <button disabled={busy} type="submit" style={primary}><Plus size={15}/> Simpan utang</button>
+          </form>
+          {debts.length ? <div style={{ display: "grid", gap: 8 }}>{debts.map(item => <div key={item.id} style={{ border: "1px solid var(--line)", borderRadius: 9, padding: 11 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "start" }}><div><strong style={{ fontSize: 13 }}>{item.creditor}</strong><div className="muted" style={{ fontSize: 11 }}>{({credit_card:"Kartu kredit",personal_loan:"Pinjaman pribadi",mortgage:"KPR",vehicle:"Kendaraan",paylater:"Paylater",other:"Lainnya"})[item.debt_type]} · {item.status === "paid" ? "Lunas" : "Aktif"}</div></div><strong style={{ color: item.status === "paid" ? "var(--green)" : "var(--red)", whiteSpace: "nowrap" }}>{formatIDR(Number(item.outstanding_amount))}</strong></div>
+            <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>Cicilan: {formatIDR(Number(item.monthly_payment))}/bulan · Bunga: {Number(item.interest_rate)}%{item.due_date ? " · Jatuh tempo: " + item.due_date : ""}</div>
+            <div style={{ display: "flex", gap: 7, marginTop: 8 }}><button disabled={busy} onClick={() => void updateDebtBalance(item)} style={{ ...button, padding: "6px 9px", fontSize: 11 }}>Perbarui sisa utang</button><button disabled={busy} onClick={() => void deleteDebt(item)} style={{ ...button, padding: "6px 9px", fontSize: 11, color: "var(--red)" }}>Hapus</button></div>
+          </div>)}</div> : <p className="muted" style={{ fontSize: 12, textAlign: "center" }}>Belum ada catatan utang.</p>}
+        </div>
+        <p className="muted" style={{ fontSize: 11, margin: "12px 0 0" }}>Financial Health Score adalah indikator edukatif berbasis data yang tersedia, bukan penilaian kredit atau nasihat keuangan. Saldo akun dipakai sebagai proksi dana darurat; pindahkan saldo rekening yang tidak likuid secara manual dalam interpretasi pribadi.</p>
+      </section>
+
+      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Planning & Forecasting</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Simulasi berdasarkan rata-rata transaksi tiga bulan kalender sebelumnya.</p></div>
           <select aria-label="Jangka waktu proyeksi" value={forecastMonths} onChange={e => setForecastMonths(Number(e.target.value) as 3 | 6 | 12)} style={field}><option value={3}>3 bulan</option><option value={6}>6 bulan</option><option value={12}>12 bulan</option></select>
