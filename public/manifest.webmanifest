@@ -1,0 +1,11 @@
+{
+  "name": "FinTrack — Keuangan Pribadi",
+  "short_name": "FinTrack",
+  "description": "Catat dan pantau keuangan pribadi.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8f6",
+  "theme_color": "#16834b",
+  "lang": "id",
+  "icons": []
+}
