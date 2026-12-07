@@ -42,6 +42,8 @@ export default function Home() {
   const [recurringFrequency, setRecurringFrequency] = useState<"daily" | "weekly" | "monthly">("monthly");
   const [recurringDate, setRecurringDate] = useState(todayLocal());
   const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));
+  const [reportPeriod, setReportPeriod] = useState(todayLocal().slice(0, 7));
+  const [reportMode, setReportMode] = useState<"month" | "year">("month");
   const [budgetCategory, setBudgetCategory] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("");
   const [opening, setOpening] = useState(0);
@@ -166,6 +168,31 @@ export default function Home() {
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a"); link.href = url; link.download = "fintrack-transaksi-" + todayLocal() + ".csv"; link.click(); URL.revokeObjectURL(url);
+  }
+
+  const reportYear = reportPeriod.slice(0, 4);
+  const reportTransactions = transactions.filter(tx => reportMode === "year" ? tx.transaction_date.startsWith(reportYear) : tx.transaction_date.startsWith(reportPeriod));
+  const reportIncome = reportTransactions.filter(tx => tx.type === "income").reduce((sum, tx) => sum + Number(tx.amount), 0);
+  const reportExpense = reportTransactions.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + Number(tx.amount), 0);
+  const reportNet = reportIncome - reportExpense;
+  const reportCategoryRows = [...reportTransactions.filter(tx => tx.type === "expense").reduce((map, tx) => { const name = categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"; map.set(name, (map.get(name) ?? 0) + Number(tx.amount)); return map; }, new Map<string, number>()).entries()].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+  const reportLabel = reportMode === "year" ? reportYear : new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date(Number(reportYear), Number(reportPeriod.slice(5, 7)) - 1, 1));
+  function exportFinancialReport() {
+    const headers = ["Tanggal", "Jenis", "Kategori", "Deskripsi", "Nominal"];
+    const rows = reportTransactions.map(tx => [tx.transaction_date, tx.type === "income" ? "Pemasukan" : "Pengeluaran", categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori", tx.description ?? "", String(tx.amount)]);
+    const summary = [["Laporan FinTrack", reportLabel], ["Total pemasukan", String(reportIncome)], ["Total pengeluaran", String(reportExpense)], ["Arus kas bersih", String(reportNet)], [], headers, ...rows];
+    const csv = summary.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = "fintrack-laporan-" + (reportMode === "year" ? reportYear : reportPeriod) + ".csv"; link.click(); URL.revokeObjectURL(url);
+  }
+  function printFinancialReport() {
+    const popup = window.open("", "_blank", "width=900,height=700");
+    if (!popup) { setError("Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan."); return; }
+    const safe = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char] ?? char));
+    const rows = reportTransactions.map(tx => "<tr><td>" + safe(tx.transaction_date) + "</td><td>" + (tx.type === "income" ? "Pemasukan" : "Pengeluaran") + "</td><td>" + safe(categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") + "</td><td>" + safe(tx.description ?? "-") + "</td><td class='amount'>" + safe(formatIDR(Number(tx.amount))) + "</td></tr>").join("");
+    const categoriesHtml = reportCategoryRows.map(item => "<tr><td>" + safe(item.name) + "</td><td class='amount'>" + safe(formatIDR(item.amount)) + "</td></tr>").join("");
+    popup.document.write("<!doctype html><html lang='id'><head><meta charset='utf-8'><title>Laporan FinTrack - " + safe(reportLabel) + "</title><style>body{font:14px Arial,sans-serif;color:#17202a;margin:32px}h1{margin-bottom:4px}.muted{color:#64748b}.cards{display:flex;gap:12px;margin:22px 0}.card{border:1px solid #dbe2ea;padding:14px;flex:1;border-radius:8px}.value{font-size:18px;font-weight:bold;margin-top:7px}table{width:100%;border-collapse:collapse;margin:12px 0 24px}th,td{border-bottom:1px solid #e2e8f0;padding:9px;text-align:left}th{background:#f1f5f9}.amount{text-align:right;white-space:nowrap}.positive{color:#16834b}.negative{color:#c0392b}.section{margin-top:28px}@media print{body{margin:12mm}}</style></head><body><h1>FinTrack</h1><div class='muted'>Laporan keuangan · " + safe(reportLabel) + "</div><div class='cards'><div class='card'>Total pemasukan<div class='value positive'>" + safe(formatIDR(reportIncome)) + "</div></div><div class='card'>Total pengeluaran<div class='value negative'>" + safe(formatIDR(reportExpense)) + "</div></div><div class='card'>Arus kas bersih<div class='value'>" + safe(formatIDR(reportNet)) + "</div></div></div><h2 class='section'>Pengeluaran per kategori</h2><table><thead><tr><th>Kategori</th><th class='amount'>Total</th></tr></thead><tbody>" + (categoriesHtml || "<tr><td colspan='2'>Belum ada pengeluaran</td></tr>") + "</tbody></table><h2 class='section'>Rincian transaksi</h2><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Deskripsi</th><th class='amount'>Nominal</th></tr></thead><tbody>" + (rows || "<tr><td colspan='5'>Belum ada transaksi pada periode ini</td></tr>") + "</tbody></table><script>window.onload=()=>window.print()</script></body></html>");
+    popup.document.close();
   }
 
   const selectedBudgetDate = `${budgetMonth}-01`;
@@ -443,7 +470,32 @@ export default function Home() {
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
       </section>
 
-      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+            <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
+          <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Reports & Export</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Laporan pemasukan, pengeluaran, arus kas, dan kategori untuk periode pilihan.</p></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <select aria-label="Periode laporan" value={reportMode} onChange={e => setReportMode(e.target.value as "month" | "year")} style={field}><option value="month">Bulanan</option><option value="year">Tahunan</option></select>
+            <input aria-label="Pilih periode laporan" type={reportMode === "month" ? "month" : "number"} min={reportMode === "year" ? "2000" : undefined} max={reportMode === "year" ? "2100" : undefined} value={reportMode === "month" ? reportPeriod : reportYear} onChange={e => setReportPeriod(reportMode === "month" ? e.target.value : e.target.value + "-01")} style={{ ...field, width: reportMode === "month" ? 155 : 110 }}/>
+          </div>
+        </div>
+        <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 10 }}>Periode: {reportLabel} · {reportTransactions.length} transaksi</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total pemasukan</div><strong style={{ display: "block", marginTop: 6, color: "var(--green)" }}>{formatIDR(reportIncome)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total pengeluaran</div><strong style={{ display: "block", marginTop: 6, color: "var(--red)" }}>{formatIDR(reportExpense)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Arus kas bersih</div><strong style={{ display: "block", marginTop: 6, color: reportNet >= 0 ? "var(--green)" : "var(--red)" }}>{formatIDR(reportNet)}</strong></div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
+          <div><h3 style={{ fontSize: 14, margin: "0 0 8px" }}>Pengeluaran per kategori</h3>{reportCategoryRows.length ? reportCategoryRows.map(item => <div key={item.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, borderBottom: "1px solid var(--line)", padding: "8px 0", fontSize: 13 }}><span>{item.name}</span><strong>{formatIDR(item.amount)}</strong></div>) : <p className="muted" style={{ fontSize: 13 }}>Belum ada pengeluaran pada periode ini.</p>}</div>
+          <div><h3 style={{ fontSize: 14, margin: "0 0 8px" }}>Ringkasan periode</h3><div className="muted" style={{ fontSize: 13, lineHeight: 1.9 }}>Rasio pengeluaran terhadap pemasukan: <strong style={{ color: "var(--text)" }}>{reportIncome > 0 ? (reportExpense / reportIncome * 100).toFixed(1) + "%" : "—"}</strong><br/>Rata-rata transaksi: <strong style={{ color: "var(--text)" }}>{reportTransactions.length ? formatIDR((reportIncome + reportExpense) / reportTransactions.length) : "—"}</strong><br/>Kategori pengeluaran: <strong style={{ color: "var(--text)" }}>{reportCategoryRows.length}</strong></div></div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
+          <button type="button" onClick={exportFinancialReport} style={primary}><Download size={15}/> Ekspor CSV / Excel</button>
+          <button type="button" onClick={printFinancialReport} style={button}>Cetak / Simpan PDF</button>
+        </div>
+        <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>CSV dapat dibuka di Microsoft Excel atau Google Sheets. Untuk PDF, pilih “Save as PDF” pada dialog cetak browser.</p>
+      </section>
+
+<section className="panel" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Recurring Transactions</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur transaksi harian, mingguan, atau bulanan. Jadwal diproses saat kamu menekan tombol, sehingga tidak ada transaksi otomatis tanpa konfirmasi.</p></div>
         <form onSubmit={createRecurringSchedule} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
           <input aria-label="Nama jadwal rutin" required maxLength={100} placeholder="Nama jadwal (contoh: Gaji)" value={recurringTitle} onChange={e=>setRecurringTitle(e.target.value)} style={field}/>
