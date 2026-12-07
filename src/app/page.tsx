@@ -544,7 +544,7 @@ export default function Home() {
       {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--red) 12%, var(--panel))", border: "1px solid var(--red)", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 }}>{error}<button onClick={() => setError("")} aria-label="Tutup" style={{ float: "right", border: 0, background: "transparent", color: "inherit", cursor: "pointer" }}><X size={16}/></button></div>}
       <section id="overview" className="panel hero-balance" style={{ padding: "22px 24px", marginBottom: 16, background: "var(--panel)" }}>
         <div className="muted" style={{ fontSize: 12, letterSpacing: 1, fontWeight: 700 }}>TOTAL SALDO</div>
-        <div style={{ fontSize: "clamp(32px,6vw,48px)", fontWeight: 800, margin: "8px 0" }}>{formatIDR(balance)}</div>
+        <div className="money-value" style={{ fontSize: "clamp(32px,6vw,48px)", fontWeight: 800, margin: "8px 0" }}>{formatIDR(balance)}</div>
         <div className="muted" style={{ fontSize: 13 }}>Saldo awal {formatIDR(opening)} + pemasukan − pengeluaran</div>
       </section>
 
@@ -572,7 +572,7 @@ export default function Home() {
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
       </section>
 
-            <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+            <section id="reports" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Reports & Export</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Laporan pemasukan, pengeluaran, arus kas, dan kategori untuk periode pilihan.</p></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -651,7 +651,7 @@ export default function Home() {
         })}</div> : <div className="muted" style={{ textAlign: "center", padding: 22, fontSize: 13 }}>Belum ada target tabungan. Buat target pertamamu di atas.</div>}
       </section>
 
-      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+      <section id="insights" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}>
           <h2 style={{ margin: 0, fontSize: 19 }}>Smart Financial Insights</h2>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Ringkasan otomatis dan proyeksi sederhana berdasarkan transaksi bulan berjalan.</p>
@@ -862,7 +862,7 @@ export default function Home() {
 }
 
 function Summary({ title, value, color, icon }: { title: string; value: number; color: string; icon: React.ReactNode }) {
-  return <div className="panel" style={{ padding: 16 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="muted" style={{ fontSize: 12 }}>{title}</span><span style={{ color }}>{icon}</span></div><div style={{ fontSize: 21, fontWeight: 750, marginTop: 10 }}>{formatIDR(value)}</div></div>;
+  return <div className="panel" style={{ padding: 16 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="muted" style={{ fontSize: 12 }}>{title}</span><span style={{ color }}>{icon}</span></div><div className="money-value" style={{ fontSize: 21, fontWeight: 750, marginTop: 10 }}>{formatIDR(value)}</div></div>;
 }
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return <div role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,.55)", display: "grid", placeItems: "center", padding: 16 }}>
