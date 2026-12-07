@@ -44,6 +44,8 @@ export default function Home() {
   const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));
   const [reportPeriod, setReportPeriod] = useState(todayLocal().slice(0, 7));
   const [reportMode, setReportMode] = useState<"month" | "year">("month");
+  const [forecastMonths, setForecastMonths] = useState<3 | 6 | 12>(6);
+  const [monthlySavingsPlan, setMonthlySavingsPlan] = useState("0");
   const [budgetCategory, setBudgetCategory] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("");
   const [opening, setOpening] = useState(0);
@@ -161,6 +163,34 @@ export default function Home() {
     }).sort((a, b) => b.increase - a.increase).slice(0, 3);
     return { elapsedDays, daysInMonth, remainingDays, dailyExpense, projectedExpense, projectedBalance, topCategory, savingsRate, anomalies };
   }, [monthExpense, monthIncome, balance, expenseByCategory, transactions, categoryMap]);
+  const completedMonthHistory = useMemo(() => {
+    const now = new Date();
+    return [3, 2, 1].map(offset => {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+      const rows = transactions.filter(tx => tx.transaction_date.startsWith(key));
+      return {
+        key,
+        income: rows.filter(tx => tx.type === "income").reduce((sum, tx) => sum + Number(tx.amount), 0),
+        expense: rows.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + Number(tx.amount), 0),
+      };
+    });
+  }, [transactions]);
+  const forecastAverageIncome = completedMonthHistory.reduce((sum, item) => sum + item.income, 0) / 3;
+  const forecastAverageExpense = completedMonthHistory.reduce((sum, item) => sum + item.expense, 0) / 3;
+  const forecastAverageNet = forecastAverageIncome - forecastAverageExpense;
+  const forecastBalance = balance + forecastAverageNet * forecastMonths;
+  const plannedMonthlySaving = Math.max(0, Number(monthlySavingsPlan) || 0);
+  const plannedSavingTotal = plannedMonthlySaving * forecastMonths;
+  const forecastHasHistory = completedMonthHistory.some(item => item.income > 0 || item.expense > 0);
+  const allocation = [
+    { name: "Kebutuhan", percent: 50, amount: forecastAverageIncome * 0.5 },
+    { name: "Keinginan", percent: 30, amount: forecastAverageIncome * 0.3 },
+    { name: "Tabungan & tujuan", percent: 20, amount: forecastAverageIncome * 0.2 },
+  ];
+  const savingCapacity = Math.max(0, forecastAverageNet);
+  const savingPlanStatus = plannedMonthlySaving === 0 ? "Masukkan target tabungan bulanan untuk melihat simulasi." : plannedMonthlySaving <= savingCapacity ? "Target tabungan berada dalam estimasi surplus rata-rata tiga bulan." : "Target melebihi surplus rata-rata. Pertimbangkan menurunkan target atau mengevaluasi pengeluaran.";
+
   function exportTransactions() {
     const headers = ["Tanggal", "Jenis", "Kategori", "Deskripsi", "Nominal"];
     const rows = transactions.map(tx => [tx.transaction_date, tx.type === "income" ? "Pemasukan" : "Pengeluaran", categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori", tx.description ?? "", String(tx.amount)]);
@@ -593,7 +623,39 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+            <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
+          <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Planning & Forecasting</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Simulasi berdasarkan rata-rata transaksi tiga bulan kalender sebelumnya.</p></div>
+          <select aria-label="Jangka waktu proyeksi" value={forecastMonths} onChange={e => setForecastMonths(Number(e.target.value) as 3 | 6 | 12)} style={field}><option value={3}>3 bulan</option><option value={6}>6 bulan</option><option value={12}>12 bulan</option></select>
+        </div>
+        {!forecastHasHistory ? <div className="muted" style={{ padding: 16, textAlign: "center", fontSize: 13 }}>Belum cukup riwayat transaksi pada tiga bulan kalender sebelumnya untuk membuat proyeksi. Catat transaksi terlebih dahulu.</div> : <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 16 }}>
+            <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rata-rata pemasukan / bulan</div><strong style={{ display: "block", marginTop: 6, color: "var(--green)" }}>{formatIDR(forecastAverageIncome)}</strong></div>
+            <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rata-rata pengeluaran / bulan</div><strong style={{ display: "block", marginTop: 6, color: "var(--red)" }}>{formatIDR(forecastAverageExpense)}</strong></div>
+            <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Estimasi saldo {forecastMonths} bulan</div><strong style={{ display: "block", marginTop: 6, color: forecastBalance >= 0 ? "var(--green)" : "var(--red)" }}>{formatIDR(forecastBalance)}</strong></div>
+          </div>
+          <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 14, marginBottom: 15 }}>
+            <h3 style={{ margin: "0 0 10px", fontSize: 14 }}>Simulasi kemampuan menabung</h3>
+            <label className="form-label">Target tabungan per bulan (Rp)<input type="number" min="0" step="10000" value={monthlySavingsPlan} onChange={e => setMonthlySavingsPlan(e.target.value)} style={field} placeholder="Contoh: 500000"/></label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 10 }}>
+              <div><span className="muted" style={{ fontSize: 12 }}>Estimasi surplus bulanan</span><strong style={{ display: "block", marginTop: 4 }}>{formatIDR(savingCapacity)}</strong></div>
+              <div><span className="muted" style={{ fontSize: 12 }}>Akumulasi target {forecastMonths} bulan</span><strong style={{ display: "block", marginTop: 4, color: "var(--green)" }}>{formatIDR(plannedSavingTotal)}</strong></div>
+            </div>
+            <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>{savingPlanStatus}</p>
+          </div>
+          <div>
+            <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>Panduan alokasi pemasukan (50/30/20)</h3>
+            <p className="muted" style={{ fontSize: 12, margin: "0 0 10px" }}>Simulasi awal, bukan aturan wajib. Sesuaikan dengan kebutuhan dan kondisi keuangan.</p>
+            {allocation.map(item => <div key={item.name} style={{ marginBottom: 10 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, marginBottom: 5 }}><span>{item.name} · {item.percent}%</span><strong>{formatIDR(item.amount)}</strong></div>
+              <div style={{ height: 8, background: "var(--line)", borderRadius: 20, overflow: "hidden" }}><div style={{ width: item.percent + "%", height: "100%", background: "var(--green)", opacity: item.percent === 20 ? 1 : item.percent === 30 ? .65 : .4 }}/></div>
+            </div>)}
+          </div>
+          <p className="muted" style={{ fontSize: 11, margin: "12px 0 0" }}>Catatan: proyeksi menggunakan saldo saat ini + rata-rata arus kas bersih tiga bulan kalender sebelumnya dikalikan jangka waktu. Hasil bukan jaminan dan tidak memperhitungkan perubahan pendapatan, inflasi, bunga, atau kejadian tak terduga.</p>
+        </>}
+      </section>
+
+<section className="panel" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
