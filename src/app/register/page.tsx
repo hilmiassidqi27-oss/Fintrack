@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
+const AUTH_CALLBACK_URL = "https://fintrack-hilmiassidqi27-oss-projects.vercel.app/auth/callback?next=/";
+
 export default function RegisterPage() {
   const router=useRouter();
   const [name,setName]=useState("");
@@ -20,7 +22,7 @@ export default function RegisterPage() {
       const supabase=createClient();
       const {data,error}=await supabase.auth.signUp({
         email:email.trim(),password,
-        options:{data:{full_name:name.trim()},emailRedirectTo:window.location.origin+"/auth/callback?next=/"}
+        options:{data:{full_name:name.trim()},emailRedirectTo:AUTH_CALLBACK_URL}
       });
       if(error) throw error;
       if(data.session){router.replace("/");router.refresh();}
