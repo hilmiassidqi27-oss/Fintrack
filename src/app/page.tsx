@@ -11,7 +11,8 @@ import { createClient } from "@/lib/supabase/client";
 import { calculateBalance, formatIDR, type Transaction, type TransactionType } from "@/lib/finance";
 
 type Category = { id: string; user_id: string | null; name: string; type: TransactionType; icon: string | null };
-type TransactionDraft = { type: TransactionType; amount: string; description: string; transaction_date: string; category_id: string };\ntype Budget = { id: string; user_id: string; category_id: string; month: string; amount: number };
+type TransactionDraft = { type: TransactionType; amount: string; description: string; transaction_date: string; category_id: string };
+type Budget = { id: string; user_id: string; category_id: string; month: string; amount: number };
 const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -21,7 +22,11 @@ const emptyDraft = (): TransactionDraft => ({ type: "expense", amount: "", descr
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);\n  const [budgets, setBudgets] = useState<Budget[]>([]);\n  const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));\n  const [budgetCategory, setBudgetCategory] = useState("");\n  const [budgetAmount, setBudgetAmount] = useState("");
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));
+  const [budgetCategory, setBudgetCategory] = useState("");
+  const [budgetAmount, setBudgetAmount] = useState("");
   const [opening, setOpening] = useState(0);
   const [openingInput, setOpeningInput] = useState("0");
   const [userName, setUserName] = useState("");
@@ -53,7 +58,8 @@ export default function Home() {
     const [profileResult, transactionResult, categoryResult, budgetResult] = await Promise.all([
       supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
       supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
-      supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),\n      supabase.from("budgets").select("id,user_id,category_id,month,amount").order("month", { ascending: false }),
+      supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),
+      supabase.from("budgets").select("id,user_id,category_id,month,amount").order("month", { ascending: false }),
     ]);
     if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error) {
       setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
@@ -63,7 +69,8 @@ export default function Home() {
       setOpeningInput(String(balance));
       setUserName(profileResult.data?.full_name ?? auth.user.email ?? "");
       setTransactions((transactionResult.data ?? []) as Transaction[]);
-      setCategories((categoryResult.data ?? []) as Category[]);\n      setBudgets((budgetResult.data ?? []) as Budget[]);
+      setCategories((categoryResult.data ?? []) as Category[]);
+      setBudgets((budgetResult.data ?? []) as Budget[]);
       setMessage("Data keuangan berhasil diperbarui.");
     }
     setLoading(false);
@@ -106,7 +113,8 @@ export default function Home() {
   function exportTransactions() {
     const headers = ["Tanggal", "Jenis", "Kategori", "Deskripsi", "Nominal"];
     const rows = transactions.map(tx => [tx.transaction_date, tx.type === "income" ? "Pemasukan" : "Pengeluaran", categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori", tx.description ?? "", String(tx.amount)]);
-    const csv = [headers, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
+    const csv = [headers, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\\r\
+");
     const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a"); link.href = url; link.download = `fintrack-transaksi-${todayLocal()}.csv`; link.click(); URL.revokeObjectURL(url);
