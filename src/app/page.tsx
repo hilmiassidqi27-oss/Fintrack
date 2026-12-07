@@ -15,6 +15,7 @@ type TransactionDraft = { type: TransactionType; amount: string; description: st
 type Budget = { id: string; user_id: string; category_id: string; month: string; amount: number };
 type SavingsGoal = { id: string; user_id: string; title: string; target_amount: number; target_date: string | null; created_at: string };
 type GoalContribution = { id: string; goal_id: string; user_id: string; amount: number; contribution_date: string; note: string | null };
+type RecurringSchedule = { id: string; user_id: string; title: string; type: TransactionType; amount: number; category_id: string | null; description: string | null; frequency: "daily" | "weekly" | "monthly"; next_run_date: string; schedule_day: number; is_active: boolean };
 const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -32,6 +33,14 @@ export default function Home() {
   const [goalTarget, setGoalTarget] = useState("");
   const [goalDate, setGoalDate] = useState("");
   const [contributionInputs, setContributionInputs] = useState<Record<string, string>>({});
+  const [recurringSchedules, setRecurringSchedules] = useState<RecurringSchedule[]>([]);
+  const [recurringTitle, setRecurringTitle] = useState("");
+  const [recurringType, setRecurringType] = useState<TransactionType>("expense");
+  const [recurringAmount, setRecurringAmount] = useState("");
+  const [recurringCategory, setRecurringCategory] = useState("");
+  const [recurringDescription, setRecurringDescription] = useState("");
+  const [recurringFrequency, setRecurringFrequency] = useState<"daily" | "weekly" | "monthly">("monthly");
+  const [recurringDate, setRecurringDate] = useState(todayLocal());
   const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));
   const [budgetCategory, setBudgetCategory] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("");
@@ -63,16 +72,17 @@ export default function Home() {
       setLoading(false);
       return;
     }
-    const [profileResult, transactionResult, categoryResult, budgetResult, goalsResult, contributionsResult] = await Promise.all([
+    const [profileResult, transactionResult, categoryResult, budgetResult, goalsResult, contributionsResult, recurringResult] = await Promise.all([
       supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
       supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
       supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),
       supabase.from("budgets").select("id,user_id,category_id,month,amount").order("month", { ascending: false }),
       supabase.from("savings_goals").select("id,user_id,title,target_amount,target_date,created_at").order("created_at", { ascending: false }),
       supabase.from("savings_goal_contributions").select("id,goal_id,user_id,amount,contribution_date,note").order("contribution_date", { ascending: false }),
+      supabase.from("recurring_transactions").select("id,user_id,title,type,amount,category_id,description,frequency,next_run_date,schedule_day,is_active").order("next_run_date", { ascending: true }),
     ]);
-    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error || goalsResult.error || contributionsResult.error) {
-      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message, goalsResult.error?.message, contributionsResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
+    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error || goalsResult.error || contributionsResult.error || recurringResult.error) {
+      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message, goalsResult.error?.message, contributionsResult.error?.message, recurringResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
     } else {
       const balance = Number(profileResult.data?.opening_balance ?? 0);
       setOpening(balance);
@@ -83,6 +93,7 @@ export default function Home() {
       setBudgets((budgetResult.data ?? []) as Budget[]);
       setSavingsGoals((goalsResult.data ?? []) as SavingsGoal[]);
       setGoalContributions((contributionsResult.data ?? []) as GoalContribution[]);
+      setRecurringSchedules((recurringResult.data ?? []) as RecurringSchedule[]);
       setMessage("Data keuangan berhasil diperbarui.");
     }
     setLoading(false);
@@ -219,6 +230,57 @@ export default function Home() {
     else { setSavingsGoals(current => current.filter(goal => goal.id !== goalId)); setGoalContributions(current => current.filter(item => item.goal_id !== goalId)); setMessage("Target tabungan berhasil dihapus."); }
     setBusy(false);
   }
+  async function createRecurringSchedule(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const amount = Number(recurringAmount);
+    const title = recurringTitle.trim();
+    if (!title || title.length > 100 || !Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) { setError("Isi nama jadwal dan nominal yang valid."); return; }
+    if (recurringDate < todayLocal()) { setError("Tanggal mulai tidak boleh sebelum hari ini."); return; }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
+    const { data, error } = await supabase.from("recurring_transactions").insert({
+      user_id: auth.user.id, title, type: recurringType, amount,
+      category_id: recurringCategory || null, description: recurringDescription.trim() || null,
+      frequency: recurringFrequency, next_run_date: recurringDate,
+      schedule_day: Number(recurringDate.slice(8, 10)), is_active: true,
+    }).select("id,user_id,title,type,amount,category_id,description,frequency,next_run_date,schedule_day,is_active").single();
+    if (error) setError(error.message);
+    else {
+      setRecurringSchedules(current => [...current, data as RecurringSchedule].sort((a,b)=>a.next_run_date.localeCompare(b.next_run_date)));
+      setRecurringTitle(""); setRecurringAmount(""); setRecurringDescription(""); setRecurringCategory("");
+      setMessage("Jadwal transaksi rutin berhasil dibuat.");
+    }
+    setBusy(false);
+  }
+  async function toggleRecurringSchedule(schedule: RecurringSchedule) {
+    setBusy(true); setError("");
+    const { data, error } = await supabase.from("recurring_transactions").update({ is_active: !schedule.is_active, updated_at: new Date().toISOString() }).eq("id", schedule.id).select("id,user_id,title,type,amount,category_id,description,frequency,next_run_date,schedule_day,is_active").single();
+    if (error) setError(error.message);
+    else setRecurringSchedules(current => current.map(item => item.id === schedule.id ? data as RecurringSchedule : item));
+    setBusy(false);
+  }
+  async function deleteRecurringSchedule(scheduleId: string) {
+    if (!window.confirm("Hapus jadwal transaksi rutin ini? Transaksi yang sudah dibuat tidak akan dihapus.")) return;
+    setBusy(true); setError("");
+    const { error } = await supabase.from("recurring_transactions").delete().eq("id", scheduleId);
+    if (error) setError(error.message);
+    else { setRecurringSchedules(current => current.filter(item => item.id !== scheduleId)); setMessage("Jadwal rutin dihapus. Transaksi yang sudah tercatat tetap tersimpan."); }
+    setBusy(false);
+  }
+  async function processRecurringSchedule(schedule: RecurringSchedule) {
+    if (!window.confirm("Proses transaksi yang sudah jatuh tempo untuk jadwal " + schedule.title + "? Maksimal 12 periode tertunggak akan diproses.")) return;
+    setBusy(true); setError("");
+    const { data, error } = await supabase.rpc("process_due_recurring_transaction", { p_recurring_id: schedule.id });
+    if (error) setError(error.message);
+    else {
+      const count = Number(data ?? 0);
+      setMessage(count ? count + " transaksi rutin berhasil dibuat." : "Belum ada transaksi yang jatuh tempo.");
+      await loadData();
+    }
+    setBusy(false);
+  }
+
   const savingsGoalRows = savingsGoals.map(goal => {
     const saved = goalContributions.filter(item => item.goal_id === goal.id).reduce((sum, item) => sum + Number(item.amount), 0);
     const target = Number(goal.target_amount);
@@ -379,6 +441,34 @@ export default function Home() {
           <div><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</div>
         </div>
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
+      </section>
+
+      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Recurring Transactions</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur transaksi harian, mingguan, atau bulanan. Jadwal diproses saat kamu menekan tombol, sehingga tidak ada transaksi otomatis tanpa konfirmasi.</p></div>
+        <form onSubmit={createRecurringSchedule} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
+          <input aria-label="Nama jadwal rutin" required maxLength={100} placeholder="Nama jadwal (contoh: Gaji)" value={recurringTitle} onChange={e=>setRecurringTitle(e.target.value)} style={field}/>
+          <select aria-label="Jenis transaksi rutin" value={recurringType} onChange={e=>{setRecurringType(e.target.value as TransactionType);setRecurringCategory("");}} style={field}><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select>
+          <input aria-label="Nominal transaksi rutin" required type="number" min="1" step="1" placeholder="Nominal (Rp)" value={recurringAmount} onChange={e=>setRecurringAmount(e.target.value)} style={field}/>
+          <select aria-label="Kategori transaksi rutin" value={recurringCategory} onChange={e=>setRecurringCategory(e.target.value)} style={field}><option value="">Tanpa kategori</option>{categories.filter(c=>c.type===recurringType).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <select aria-label="Frekuensi jadwal" value={recurringFrequency} onChange={e=>setRecurringFrequency(e.target.value as typeof recurringFrequency)} style={field}><option value="daily">Harian</option><option value="weekly">Mingguan</option><option value="monthly">Bulanan</option></select>
+          <input aria-label="Tanggal mulai jadwal" type="date" required min={todayLocal()} value={recurringDate} onChange={e=>setRecurringDate(e.target.value)} style={field}/>
+          <input aria-label="Deskripsi transaksi rutin" maxLength={240} placeholder="Deskripsi (opsional)" value={recurringDescription} onChange={e=>setRecurringDescription(e.target.value)} style={field}/>
+          <button type="submit" disabled={busy} style={primary}><Plus size={15}/> Buat jadwal</button>
+        </form>
+        {recurringSchedules.length ? <div style={{ display: "grid", gap: 10 }}>{recurringSchedules.map(schedule=>{
+          const due = schedule.is_active && schedule.next_run_date <= todayLocal();
+          return <article key={schedule.id} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10, flexWrap: "wrap" }}>
+              <div><strong>{schedule.title}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{schedule.type==="income"?"Pemasukan":"Pengeluaran"} · {schedule.frequency==="daily"?"Harian":schedule.frequency==="weekly"?"Mingguan":"Bulanan"} · Berikutnya {schedule.next_run_date}</div><strong style={{ display: "block", marginTop: 5, color: schedule.type==="income"?"var(--green)":"var(--red)" }}>{formatIDR(Number(schedule.amount))}</strong></div>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {due && <button disabled={busy} onClick={()=>void processRecurringSchedule(schedule)} style={primary}>Proses jatuh tempo</button>}
+                <button disabled={busy} onClick={()=>void toggleRecurringSchedule(schedule)} style={button}>{schedule.is_active?"Nonaktifkan":"Aktifkan"}</button>
+                <button disabled={busy} onClick={()=>void deleteRecurringSchedule(schedule.id)} aria-label={"Hapus jadwal "+schedule.title} style={{...button,color:"var(--red)"}}><Trash2 size={14}/></button>
+              </div>
+            </div>
+            <div style={{ marginTop: 8 }}><span className="muted" style={{ fontSize: 12 }}>{schedule.is_active ? due ? "Jadwal sudah jatuh tempo." : "Jadwal aktif." : "Jadwal dinonaktifkan."} Kategori: {categoryMap.get(schedule.category_id ?? "") ?? "Tanpa kategori"}</span></div>
+          </article>;
+        })}</div> : <div className="muted" style={{ textAlign: "center", padding: 20, fontSize: 13 }}>Belum ada jadwal transaksi rutin.</div>}
       </section>
 
       <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
