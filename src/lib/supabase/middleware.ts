@@ -9,15 +9,23 @@ export async function updateSession(request: NextRequest) {
   // Local setup can render the public auth screens before Supabase is configured.
   if (!url || !key) return response;
 
+  type CookieUpdate = {
+    name: string;
+    value: string;
+    options?: Parameters<typeof response.cookies.set>[2];
+  };
+
   const supabase = createServerClient(url, key, {
     cookies: {
-      getAll() { return request.cookies.getAll(); },
-      setAll(cookiesToSet) {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet: CookieUpdate[]) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      }
-    }
+      },
+    },
   });
 
   const { data: { user } } = await supabase.auth.getUser();
