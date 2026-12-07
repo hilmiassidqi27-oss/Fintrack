@@ -113,10 +113,10 @@ export default function Home() {
   function exportTransactions() {
     const headers = ["Tanggal", "Jenis", "Kategori", "Deskripsi", "Nominal"];
     const rows = transactions.map(tx => [tx.transaction_date, tx.type === "income" ? "Pemasukan" : "Pengeluaran", categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori", tx.description ?? "", String(tx.amount)]);
-    const csv = [headers, ...rows].map(row => row.map(value => \`"\${String(value).replace(/"/g, '""')}"\`).join(",")).join("\r\n");
+    const csv = [headers, ...rows].map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement("a"); link.href = url; link.download = \`fintrack-transaksi-\${todayLocal()}.csv\`; link.click(); URL.revokeObjectURL(url);
+    const link = document.createElement("a"); link.href = url; link.download = "fintrack-transaksi-" + todayLocal() + ".csv"; link.click(); URL.revokeObjectURL(url);
   }
 
   const selectedBudgetDate = `${budgetMonth}-01`;
