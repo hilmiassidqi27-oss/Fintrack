@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {ArrowDownLeft,ArrowUpRight,Plus,Wallet,Sun,Moon} from "lucide-react";
+import {ArrowDownLeft,ArrowUpRight,Plus,Wallet,Sun,Moon,LogOut} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
 import {calculateBalance,formatIDR,type Transaction} from "@/lib/finance";
 export default function Home(){
@@ -21,6 +21,7 @@ export default function Home(){
  const income=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
  const expense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
  const balance=calculateBalance(opening,transactions);
+ async function signOut(){ if(!supabase)return; await supabase.auth.signOut(); window.location.href="/login"; }
  async function save(e:React.FormEvent){e.preventDefault();const n=Number(amount);if(!Number.isFinite(n)||n<=0){setMessage("Nominal harus lebih besar dari nol.");return}
  if(!supabase){setMessage("Konfigurasi Supabase belum tersedia.");return}
  const {data:auth}=await supabase.auth.getUser();if(!auth.user){setMessage("Login diperlukan sebelum menyimpan transaksi.");return}
@@ -32,7 +33,7 @@ export default function Home(){
  <div style={{maxWidth:1120,margin:"0 auto",padding:"28px 20px 100px"}}>
  <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:34}}>
  <div style={{display:"flex",alignItems:"center",gap:12}}><div style={{background:"var(--green)",color:"white",padding:10,borderRadius:12}}><Wallet size={23}/></div><div><strong style={{fontSize:22}}>FinTrack</strong><div className="muted" style={{fontSize:13}}>Keuangan pribadi, lebih terarah.</div></div></div>
- <button aria-label="Ganti tema" onClick={()=>setDark(!dark)} className="panel" style={{padding:10,cursor:"pointer",color:"var(--text)"}}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button></header>
+ <div style={{display:"flex",gap:8}}><button aria-label="Ganti tema" onClick={()=>setDark(!dark)} className="panel" style={{padding:10,cursor:"pointer",color:"var(--text)"}}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button aria-label="Keluar" onClick={signOut} className="panel" style={{padding:10,cursor:"pointer",color:"var(--text)"}}><LogOut size={19}/></button></div></header>
  <section style={{marginBottom:24}}><p className="muted" style={{marginBottom:8}}>TOTAL SALDO</p><div style={{fontSize:"clamp(32px,6vw,48px)",fontWeight:750}}>{formatIDR(balance)}</div><p className="muted" style={{fontSize:13}}>Saldo awal ditambah pemasukan dikurangi pengeluaran.</p></section>
  <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14,marginBottom:28}}>
  <Summary title="Total pemasukan" value={income} color="var(--green)" icon={<ArrowDownLeft/>}/><Summary title="Total pengeluaran" value={expense} color="var(--red)" icon={<ArrowUpRight/>}/></section>
