@@ -13,6 +13,8 @@ import { calculateBalance, formatIDR, type Transaction, type TransactionType } f
 type Category = { id: string; user_id: string | null; name: string; type: TransactionType; icon: string | null };
 type TransactionDraft = { type: TransactionType; amount: string; description: string; transaction_date: string; category_id: string };
 type Budget = { id: string; user_id: string; category_id: string; month: string; amount: number };
+type SavingsGoal = { id: string; user_id: string; title: string; target_amount: number; target_date: string | null; created_at: string };
+type GoalContribution = { id: string; goal_id: string; user_id: string; amount: number; contribution_date: string; note: string | null };
 const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -24,6 +26,12 @@ export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
+  const [goalContributions, setGoalContributions] = useState<GoalContribution[]>([]);
+  const [goalTitle, setGoalTitle] = useState("");
+  const [goalTarget, setGoalTarget] = useState("");
+  const [goalDate, setGoalDate] = useState("");
+  const [contributionInputs, setContributionInputs] = useState<Record<string, string>>({});
   const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));
   const [budgetCategory, setBudgetCategory] = useState("");
   const [budgetAmount, setBudgetAmount] = useState("");
@@ -55,14 +63,16 @@ export default function Home() {
       setLoading(false);
       return;
     }
-    const [profileResult, transactionResult, categoryResult, budgetResult] = await Promise.all([
+    const [profileResult, transactionResult, categoryResult, budgetResult, goalsResult, contributionsResult] = await Promise.all([
       supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
       supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
       supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),
       supabase.from("budgets").select("id,user_id,category_id,month,amount").order("month", { ascending: false }),
+      supabase.from("savings_goals").select("id,user_id,title,target_amount,target_date,created_at").order("created_at", { ascending: false }),
+      supabase.from("savings_goal_contributions").select("id,goal_id,user_id,amount,contribution_date,note").order("contribution_date", { ascending: false }),
     ]);
-    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error) {
-      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
+    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error || goalsResult.error || contributionsResult.error) {
+      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message, goalsResult.error?.message, contributionsResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
     } else {
       const balance = Number(profileResult.data?.opening_balance ?? 0);
       setOpening(balance);
@@ -71,6 +81,8 @@ export default function Home() {
       setTransactions((transactionResult.data ?? []) as Transaction[]);
       setCategories((categoryResult.data ?? []) as Category[]);
       setBudgets((budgetResult.data ?? []) as Budget[]);
+      setSavingsGoals((goalsResult.data ?? []) as SavingsGoal[]);
+      setGoalContributions((contributionsResult.data ?? []) as GoalContribution[]);
       setMessage("Data keuangan berhasil diperbarui.");
     }
     setLoading(false);
@@ -174,6 +186,52 @@ export default function Home() {
     else { setBudgets(current => current.filter(item => item.id !== id)); setMessage("Anggaran berhasil dihapus."); }
     setBusy(false);
   }
+
+  async function createSavingsGoal(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const target = Number(goalTarget);
+    const title = goalTitle.trim();
+    if (!title || title.length > 100 || !Number.isFinite(target) || target <= 0 || target > 9999999999999999) { setError("Masukkan nama target dan nominal yang valid."); return; }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
+    const { data, error } = await supabase.from("savings_goals").insert({ user_id: auth.user.id, title, target_amount: target, target_date: goalDate || null }).select("id,user_id,title,target_amount,target_date,created_at").single();
+    if (error) setError(error.message);
+    else { setSavingsGoals(current => [data as SavingsGoal, ...current]); setGoalTitle(""); setGoalTarget(""); setGoalDate(""); setMessage("Target tabungan berhasil dibuat."); }
+    setBusy(false);
+  }
+  async function addGoalContribution(goalId: string) {
+    const amount = Number(contributionInputs[goalId] ?? "");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) { setError("Nominal setoran harus lebih besar dari nol."); return; }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
+    const { data, error } = await supabase.from("savings_goal_contributions").insert({ user_id: auth.user.id, goal_id: goalId, amount, contribution_date: todayLocal() }).select("id,goal_id,user_id,amount,contribution_date,note").single();
+    if (error) setError(error.message);
+    else { setGoalContributions(current => [data as GoalContribution, ...current]); setContributionInputs(current => ({ ...current, [goalId]: "" })); setMessage("Setoran tabungan berhasil dicatat."); }
+    setBusy(false);
+  }
+  async function deleteSavingsGoal(goalId: string) {
+    if (!window.confirm("Hapus target ini beserta riwayat setorannya?")) return;
+    setBusy(true); setError("");
+    const { error } = await supabase.from("savings_goals").delete().eq("id", goalId);
+    if (error) setError(error.message);
+    else { setSavingsGoals(current => current.filter(goal => goal.id !== goalId)); setGoalContributions(current => current.filter(item => item.goal_id !== goalId)); setMessage("Target tabungan berhasil dihapus."); }
+    setBusy(false);
+  }
+  const savingsGoalRows = savingsGoals.map(goal => {
+    const saved = goalContributions.filter(item => item.goal_id === goal.id).reduce((sum, item) => sum + Number(item.amount), 0);
+    const target = Number(goal.target_amount);
+    const percent = target > 0 ? saved / target * 100 : 0;
+    const remaining = Math.max(0, target - saved);
+    const recent = goalContributions.filter(item => item.goal_id === goal.id && item.contribution_date >= new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10));
+    const monthlyAverage = recent.reduce((sum, item) => sum + Number(item.amount), 0) / 3;
+    const monthsToGoal = monthlyAverage > 0 ? Math.ceil(remaining / monthlyAverage) : null;
+    const estimatedDate = monthsToGoal === null ? null : new Date(new Date().getFullYear(), new Date().getMonth() + monthsToGoal, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    return { ...goal, saved, percent, remaining, monthsToGoal, estimatedDate };
+  });
+  const totalSavingsTargets = savingsGoalRows.reduce((sum, goal) => sum + Number(goal.target_amount), 0);
+  const totalSavedForGoals = savingsGoalRows.reduce((sum, goal) => sum + goal.saved, 0);
 
   const visibleTransactions = transactions.filter(tx => {
     const matchesQuery = !query || [tx.description ?? "", categoryMap.get(tx.category_id ?? "") ?? ""].join(" ").toLowerCase().includes(query.toLowerCase());
@@ -321,6 +379,32 @@ export default function Home() {
           <div><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</div>
         </div>
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
+      </section>
+
+      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Financial Goals & Savings Tracker</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Buat target tabungan dan catat setiap setoran untuk memantau progresnya.</p></div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 15 }}>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total target</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalSavingsTargets)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total terkumpul</div><strong style={{ display: "block", marginTop: 5, color: "var(--green)" }}>{formatIDR(totalSavedForGoals)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Jumlah target</div><strong style={{ display: "block", marginTop: 5 }}>{savingsGoals.length} target</strong></div>
+        </div>
+        <form onSubmit={createSavingsGoal} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
+          <input aria-label="Nama target tabungan" required maxLength={100} placeholder="Contoh: Dana darurat" value={goalTitle} onChange={e => setGoalTitle(e.target.value)} style={field}/>
+          <input aria-label="Nominal target tabungan" required type="number" min="1" step="1" placeholder="Target (Rp)" value={goalTarget} onChange={e => setGoalTarget(e.target.value)} style={field}/>
+          <input aria-label="Tanggal target tabungan" type="date" min={todayLocal()} value={goalDate} onChange={e => setGoalDate(e.target.value)} style={field}/>
+          <button disabled={busy} type="submit" style={primary}><Plus size={16}/> Buat target</button>
+        </form>
+        {savingsGoalRows.length ? <div style={{ display: "grid", gap: 12 }}>{savingsGoalRows.map(goal => {
+          const achieved = goal.percent >= 100;
+          return <article key={goal.id} style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10 }}><div><strong style={{ fontSize: 15 }}>{goal.title}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{formatIDR(goal.saved)} dari {formatIDR(Number(goal.target_amount))}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><strong style={{ color: achieved ? "var(--green)" : "var(--text)", fontSize: 14 }}>{goal.percent.toFixed(1)}%</strong><button type="button" disabled={busy} onClick={() => void deleteSavingsGoal(goal.id)} aria-label={"Hapus target " + goal.title} style={{ ...button, padding: 6, color: "var(--red)" }}><Trash2 size={14}/></button></div></div>
+            <div style={{ height: 10, background: "var(--line)", borderRadius: 20, overflow: "hidden", marginTop: 11 }}><div style={{ width: Math.min(100, goal.percent) + "%", height: "100%", background: "var(--green)", borderRadius: 20 }}/></div>
+            <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 12, marginTop: 7 }}><span>{achieved ? "Target tercapai! Selamat 🎉" : "Sisa " + formatIDR(goal.remaining)}</span><span>{goal.target_date ? "Target tanggal " + goal.target_date : "Tanpa batas tanggal"}</span></div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}><input aria-label={"Nominal setoran untuk " + goal.title} type="number" min="1" step="1" placeholder="Setoran (Rp)" value={contributionInputs[goal.id] ?? ""} onChange={e => setContributionInputs(current => ({ ...current, [goal.id]: e.target.value }))} style={{ ...field, flex: "1 1 150px" }}/><button type="button" disabled={busy} onClick={() => void addGoalContribution(goal.id)} style={primary}><Plus size={15}/> Catat setoran</button></div>
+            <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{goal.monthsToGoal === null ? "Tambahkan setoran untuk menghitung estimasi waktu pencapaian." : "Estimasi tercapai " + goal.estimatedDate + " berdasarkan rata-rata setoran 90 hari terakhir."}</div>
+            {goalContributions.filter(item => item.goal_id === goal.id).slice(0, 3).length > 0 && <div style={{ borderTop: "1px solid var(--line)", marginTop: 10, paddingTop: 9 }}><div style={{ fontSize: 12, fontWeight: 650, marginBottom: 5 }}>Setoran terbaru</div>{goalContributions.filter(item => item.goal_id === goal.id).slice(0, 3).map(item => <div key={item.id} className="muted" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, padding: "3px 0" }}><span>{item.contribution_date}</span><strong style={{ color: "var(--green)" }}>{formatIDR(Number(item.amount))}</strong></div>)}</div>}
+          </article>;
+        })}</div> : <div className="muted" style={{ textAlign: "center", padding: 22, fontSize: 13 }}>Belum ada target tabungan. Buat target pertamamu di atas.</div>}
       </section>
 
       <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
