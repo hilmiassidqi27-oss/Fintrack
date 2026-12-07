@@ -11,7 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { calculateBalance, formatIDR, type Transaction, type TransactionType } from "@/lib/finance";
 
 type Category = { id: string; user_id: string | null; name: string; type: TransactionType; icon: string | null };
-type TransactionDraft = { type: TransactionType; amount: string; description: string; transaction_date: string; category_id: string };
+type TransactionDraft = { type: TransactionType; amount: string; description: string; transaction_date: string; category_id: string };\ntype Budget = { id: string; user_id: string; category_id: string; month: string; amount: number };
 const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -21,7 +21,7 @@ const emptyDraft = (): TransactionDraft => ({ type: "expense", amount: "", descr
 export default function Home() {
   const supabase = useMemo(() => createClient(), []);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);\n  const [budgets, setBudgets] = useState<Budget[]>([]);\n  const [budgetMonth, setBudgetMonth] = useState(todayLocal().slice(0, 7));\n  const [budgetCategory, setBudgetCategory] = useState("");\n  const [budgetAmount, setBudgetAmount] = useState("");
   const [opening, setOpening] = useState(0);
   const [openingInput, setOpeningInput] = useState("0");
   const [userName, setUserName] = useState("");
@@ -50,20 +50,20 @@ export default function Home() {
       setLoading(false);
       return;
     }
-    const [profileResult, transactionResult, categoryResult] = await Promise.all([
+    const [profileResult, transactionResult, categoryResult, budgetResult] = await Promise.all([
       supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
       supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
-      supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),
+      supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),\n      supabase.from("budgets").select("id,user_id,category_id,month,amount").order("month", { ascending: false }),
     ]);
-    if (profileResult.error || transactionResult.error || categoryResult.error) {
-      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
+    if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error) {
+      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
     } else {
       const balance = Number(profileResult.data?.opening_balance ?? 0);
       setOpening(balance);
       setOpeningInput(String(balance));
       setUserName(profileResult.data?.full_name ?? auth.user.email ?? "");
       setTransactions((transactionResult.data ?? []) as Transaction[]);
-      setCategories((categoryResult.data ?? []) as Category[]);
+      setCategories((categoryResult.data ?? []) as Category[]);\n      setBudgets((budgetResult.data ?? []) as Budget[]);
       setMessage("Data keuangan berhasil diperbarui.");
     }
     setLoading(false);
@@ -110,6 +110,36 @@ export default function Home() {
     const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a"); link.href = url; link.download = `fintrack-transaksi-${todayLocal()}.csv`; link.click(); URL.revokeObjectURL(url);
+  }
+
+  const selectedBudgetDate = `${budgetMonth}-01`;
+  const monthlyBudgets = budgets.filter(item => item.month === selectedBudgetDate);
+  const budgetRows = monthlyBudgets.map(item => {
+    const category = categories.find(c => c.id === item.category_id);
+    const spent = transactions.filter(tx => tx.type === "expense" && tx.category_id === item.category_id && tx.transaction_date.startsWith(budgetMonth)).reduce((sum, tx) => sum + Number(tx.amount), 0);
+    return { ...item, categoryName: category?.name ?? "Kategori dihapus", spent, percent: Number(item.amount) > 0 ? spent / Number(item.amount) * 100 : 0 };
+  });
+  const totalBudget = budgetRows.reduce((sum, item) => sum + Number(item.amount), 0);
+  const totalBudgetSpent = budgetRows.reduce((sum, item) => sum + item.spent, 0);
+  async function saveBudget(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const amount = Number(budgetAmount);
+    if (!budgetCategory || !Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) { setError("Pilih kategori dan masukkan anggaran yang valid."); return; }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
+    const { data, error } = await supabase.from("budgets").upsert({ user_id: auth.user.id, category_id: budgetCategory, month: selectedBudgetDate, amount }, { onConflict: "user_id,category_id,month" }).select("id,user_id,category_id,month,amount").single();
+    if (error) setError(error.message);
+    else { setBudgets(current => [...current.filter(item => !(item.category_id === budgetCategory && item.month === selectedBudgetDate)), data as Budget]); setBudgetAmount(""); setMessage("Anggaran berhasil disimpan."); }
+    setBusy(false);
+  }
+  async function deleteBudget(id: string) {
+    if (!window.confirm("Hapus anggaran kategori ini?")) return;
+    setBusy(true); setError("");
+    const { error } = await supabase.from("budgets").delete().eq("id", id);
+    if (error) setError(error.message);
+    else { setBudgets(current => current.filter(item => item.id !== id)); setMessage("Anggaran berhasil dihapus."); }
+    setBusy(false);
   }
 
   const visibleTransactions = transactions.filter(tx => {
@@ -258,6 +288,31 @@ export default function Home() {
           <div><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</div>
         </div>
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
+      </section>
+
+      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
+          <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
+          <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10, marginBottom: 15 }}>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total anggaran</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalBudget)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Sudah digunakan</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalBudgetSpent)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Sisa anggaran</div><strong style={{ display: "block", marginTop: 5, color: totalBudget - totalBudgetSpent < 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(totalBudget - totalBudgetSpent)}</strong></div>
+        </div>
+        <form onSubmit={saveBudget} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 16 }}>
+          <select required aria-label="Kategori anggaran" value={budgetCategory} onChange={e => setBudgetCategory(e.target.value)} style={field}><option value="">Pilih kategori pengeluaran</option>{categories.filter(item => item.type === "expense").map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <input required aria-label="Nominal anggaran" type="number" min="1" step="1" placeholder="Anggaran (Rp)" value={budgetAmount} onChange={e => setBudgetAmount(e.target.value)} style={field}/>
+          <button disabled={busy} type="submit" style={primary}><Plus size={16}/> Simpan anggaran</button>
+        </form>
+        {budgetRows.length ? <div style={{ display: "grid", gap: 12 }}>{budgetRows.map(item => {
+          const exceeded = item.percent >= 100; const warning = item.percent >= 80;
+          return <div key={item.id} style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10 }}><div><strong style={{ fontSize: 14 }}>{item.categoryName}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{formatIDR(item.spent)} dari {formatIDR(Number(item.amount))}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><strong style={{ color: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--green)", fontSize: 13 }}>{item.percent.toFixed(0)}%</strong><button aria-label={"Hapus anggaran " + item.categoryName} disabled={busy} onClick={() => void deleteBudget(item.id)} style={{ ...button, padding: 6, color: "var(--red)" }}><Trash2 size={14}/></button></div></div>
+            <div style={{ height: 9, background: "var(--line)", borderRadius: 20, overflow: "hidden", marginTop: 10 }}><div style={{ height: "100%", width: Math.min(item.percent, 100) + "%", background: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--green)", borderRadius: 20, transition: "width .2s" }}/></div>
+            <div style={{ fontSize: 12, marginTop: 7, color: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--muted)" }}>{exceeded ? "Anggaran terlampaui. Pertimbangkan untuk menahan pengeluaran." : warning ? "Peringatan: anggaran sudah terpakai minimal 80%." : "Anggaran masih dalam batas aman."}</div>
+          </div>;
+        })}</div> : <div className="muted" style={{ textAlign: "center", padding: 24, fontSize: 13 }}>Belum ada anggaran untuk bulan ini. Tambahkan anggaran kategori pertamamu.</div>}
       </section>
 
       <section className="panel" style={{ padding: 19 }}>
