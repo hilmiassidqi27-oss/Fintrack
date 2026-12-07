@@ -1,9 +1,117 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,600,700&display=swap');
 @import "tailwindcss";
-:root{color-scheme:light;--bg:#f7f8f6;--panel:#fff;--text:#17211c;--muted:#758078;--line:#e7ebe7;--green:#16834b;--red:#d34b4b}
-.dark{color-scheme:dark;--bg:#111713;--panel:#19221c;--text:#edf4ee;--muted:#9ba99e;--line:#2b382f;--green:#54c985;--red:#ff7777}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
-button,input,select{font:inherit}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}.muted{color:var(--muted)}
 
-.form-label{display:grid;gap:6px;font-size:13px;font-weight:600}
-.hide-mobile{display:inline}
-@media(max-width:520px){.hide-mobile{display:none}}
+:root {
+  color-scheme: light;
+  --bg: #F6F4F0;
+  --panel: #FFFFFF;
+  --text: #191919;
+  --muted: #6E6D6B;
+  --line: rgba(25,25,25,.07);
+  --green: #16A34A;
+  --red: #FB6767;
+  --iris: #9A83FF;
+  --surface-subtle: #FAF9F7;
+  --border-hover: rgba(25,25,25,.16);
+  --radius-shell: 24px;
+  --radius-card: 18px;
+  --radius-inner: 12px;
+  --font-sans: 'Satoshi', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #171715;
+  --panel: #22221F;
+  --text: #F4F1EB;
+  --muted: #B2AEA6;
+  --line: rgba(244,241,235,.11);
+  --green: #65C58A;
+  --red: #FF8585;
+  --surface-subtle: #2A2925;
+  --border-hover: rgba(244,241,235,.2);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button,input,select,textarea { font: inherit; }
+button { transition: background-color 160ms cubic-bezier(.16,1,.3,1), border-color 160ms cubic-bezier(.16,1,.3,1), color 160ms cubic-bezier(.16,1,.3,1); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible { outline: 2px solid var(--iris); outline-offset: 2px; }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: none !important;
+  transition: border-color 160ms cubic-bezier(.16,1,.3,1);
+}
+.panel:hover { border-color: var(--border-hover); }
+.muted { color: var(--muted); }
+.form-label { display: grid; gap: 7px; font-size: 13px; font-weight: 600; }
+.hide-mobile { display: inline; }
+.tabular-nums, main strong, main [style*="fontSize"] { font-variant-numeric: tabular-nums; }
+input,select,textarea {
+  border-color: var(--line) !important;
+  border-radius: var(--radius-inner) !important;
+  background: var(--surface-subtle) !important;
+  color: var(--text) !important;
+}
+input::placeholder { color: var(--muted); }
+main > div { max-width: 1280px !important; padding-left: 32px !important; padding-right: 32px !important; }
+main > div > header { min-height: 64px; margin-bottom: 26px !important; }
+main > div > header strong { letter-spacing: -.04em; }
+main > div > header > div:first-child > div:first-child {
+  background: var(--text) !important;
+  color: var(--panel) !important;
+  border-radius: 12px !important;
+}
+main > div > section.panel:first-of-type {
+  background: var(--panel) !important;
+  border-radius: var(--radius-shell) !important;
+  padding: 28px 30px !important;
+}
+main > div > section.panel:first-of-type > div:nth-child(2) {
+  font-size: clamp(36px,5vw,48px) !important;
+  letter-spacing: -.045em;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+}
+main .panel h2 { letter-spacing: -.025em; font-weight: 650 !important; }
+main .panel h3 { letter-spacing: -.015em; font-weight: 600; }
+main button {
+  border-radius: 999px !important;
+  font-weight: 550;
+}
+main button:hover { border-color: var(--border-hover) !important; }
+main button[style*="background: var(--green)"] {
+  background: var(--text) !important;
+  border-color: var(--text) !important;
+  color: var(--panel) !important;
+}
+main button[style*="background:var(--green)"] {
+  background: var(--text) !important;
+  border-color: var(--text) !important;
+  color: var(--panel) !important;
+}
+main .panel [style*="borderRadius: 10"], main .panel [style*="borderRadius: 11"], main .panel [style*="borderRadius: 12"] {
+  border-radius: var(--radius-inner) !important;
+}
+main .panel [style*="boxShadow"] { box-shadow: none !important; }
+main .recharts-cartesian-grid line { stroke: var(--line); }
+.hide-mobile { display: inline; }
+
+@media (max-width: 700px) {
+  main > div { padding: 18px 16px 92px !important; }
+  main > div > header { align-items: flex-start !important; }
+  main > div > header strong { font-size: 20px !important; }
+  main > div > section.panel:first-of-type { padding: 22px 20px !important; }
+}
+@media (max-width: 520px) { .hide-mobile { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
