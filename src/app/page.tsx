@@ -695,7 +695,7 @@ export default function Home() {
         </div>
       </section>
 
-            <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+            <section id="debts" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 19 }}>Advanced Personal Finance</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Financial health, dana darurat, pola belanja, dan pengelolaan utang.</p></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Financial Health Score</div><strong style={{ display: "block", fontSize: 25, marginTop: 5 }}>{financialHealthScore === null ? "—" : Math.round(financialHealthScore) + "/100"}</strong><span className="muted" style={{ fontSize: 11 }}>{financialHealthScore === null ? "Butuh riwayat transaksi" : financialHealthScore >= 80 ? "Kondisi terukur: kuat" : financialHealthScore >= 60 ? "Cukup sehat, masih bisa ditingkatkan" : "Perlu perhatian pada arus kas dan cadangan"}</span></div>
