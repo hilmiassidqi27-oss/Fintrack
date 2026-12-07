@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
-  Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays,
+  Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays, TrendingUp, Download,
 } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { calculateBalance, formatIDR, type Transaction, type TransactionType } from "@/lib/finance";
 
@@ -78,6 +79,39 @@ export default function Home() {
   const monthIncome = monthlyTransactions.filter(t => t.type === "income").reduce((sum, t) => sum + Number(t.amount), 0);
   const monthExpense = monthlyTransactions.filter(t => t.type === "expense").reduce((sum, t) => sum + Number(t.amount), 0);
   const categoryMap = useMemo(() => new Map(categories.map(c => [c.id, c.name])), [categories]);
+  const analyticsMonths = useMemo(() => {
+    const result: { key: string; month: string; income: number; expense: number; net: number }[] = [];
+    const now = new Date();
+    for (let offset = 5; offset >= 0; offset--) {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const rows = transactions.filter(tx => tx.transaction_date.startsWith(key));
+      const inc = rows.filter(tx => tx.type === "income").reduce((s, tx) => s + Number(tx.amount), 0);
+      const exp = rows.filter(tx => tx.type === "expense").reduce((s, tx) => s + Number(tx.amount), 0);
+      result.push({ key, month: new Intl.DateTimeFormat("id-ID", { month: "short" }).format(date), income: inc, expense: exp, net: inc - exp });
+    }
+    return result;
+  }, [transactions]);
+  const expenseByCategory = useMemo(() => {
+    const totals = new Map<string, number>();
+    transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(monthKey)).forEach(tx => {
+      const name = categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori";
+      totals.set(name, (totals.get(name) ?? 0) + Number(tx.amount));
+    });
+    return [...totals.entries()].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount).slice(0, 7);
+  }, [transactions, categoryMap, monthKey]);
+  const previousMonth = analyticsMonths[4];
+  const currentMonth = analyticsMonths[5];
+  const expenseChange = previousMonth?.expense ? ((currentMonth.expense - previousMonth.expense) / previousMonth.expense) * 100 : null;
+  function exportTransactions() {
+    const headers = ["Tanggal", "Jenis", "Kategori", "Deskripsi", "Nominal"];
+    const rows = transactions.map(tx => [tx.transaction_date, tx.type === "income" ? "Pemasukan" : "Pengeluaran", categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori", tx.description ?? "", String(tx.amount)]);
+    const csv = [headers, ...rows].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\\r\\n");
+    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url; link.download = `fintrack-transaksi-${todayLocal()}.csv`; link.click(); URL.revokeObjectURL(url);
+  }
+
   const visibleTransactions = transactions.filter(tx => {
     const matchesQuery = !query || [tx.description ?? "", categoryMap.get(tx.category_id ?? "") ?? ""].join(" ").toLowerCase().includes(query.toLowerCase());
     const matchesType = filterType === "all" || tx.type === filterType;
@@ -207,6 +241,23 @@ export default function Home() {
         <Summary title="Total pengeluaran" value={expense} color="var(--red)" icon={<ArrowUpRight size={19}/>}/>
         <Summary title="Pemasukan bulan ini" value={monthIncome} color="var(--green)" icon={<CalendarDays size={19}/>}/>
         <Summary title="Pengeluaran bulan ini" value={monthExpense} color="var(--red)" icon={<CalendarDays size={19}/>}/>
+      </section>
+
+      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
+          <div><h2 style={{ margin: 0, fontSize: 19 }}>Analisis keuangan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Tren enam bulan terakhir · berdasarkan transaksi yang tercatat</p></div>
+          <button onClick={exportTransactions} style={button}><Download size={16}/> Ekspor CSV</button>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10, marginBottom: 18 }}>
+          <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Arus kas bulan ini</div><strong style={{ display: "block", marginTop: 6, fontSize: 18, color: monthIncome - monthExpense >= 0 ? "var(--green)" : "var(--red)" }}>{formatIDR(monthIncome - monthExpense)}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rasio pengeluaran</div><strong style={{ display: "block", marginTop: 6, fontSize: 18 }}>{monthIncome > 0 ? Math.round(monthExpense / monthIncome * 100) + "%" : "—"}</strong></div>
+          <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Perubahan pengeluaran</div><strong style={{ display: "block", marginTop: 6, fontSize: 18, color: expenseChange === null ? "var(--text)" : expenseChange > 0 ? "var(--red)" : "var(--green)" }}>{expenseChange === null ? "Belum ada data" : `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}%`}</strong><span className="muted" style={{ fontSize: 11 }}>dibanding bulan lalu</span></div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: 18 }}>
+          <div><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pemasukan vs pengeluaran</h3><div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><BarChart data={analyticsMonths} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)"/><XAxis dataKey="month" tick={{ fill: "var(--muted)", fontSize: 11 }}/><YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={v => v >= 1000000 ? `${(v/1000000).toFixed(0)}jt` : v >= 1000 ? `${(v/1000).toFixed(0)}rb` : String(v)} width={48}/><Tooltip formatter={(value) => formatIDR(Number(value))}/><Legend/><Bar dataKey="income" name="Pemasukan" fill="#16834b" radius={[4,4,0,0]}/><Bar dataKey="expense" name="Pengeluaran" fill="#d34b4b" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div></div>
+          <div><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</div>
+        </div>
+        {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
       </section>
 
       <section className="panel" style={{ padding: 19 }}>
