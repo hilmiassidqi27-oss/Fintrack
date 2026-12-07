@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
   Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays,
