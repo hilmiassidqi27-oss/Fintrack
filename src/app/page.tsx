@@ -110,6 +110,32 @@ export default function Home() {
   const previousMonth = analyticsMonths[4];
   const currentMonth = analyticsMonths[5];
   const expenseChange = previousMonth?.expense ? ((currentMonth.expense - previousMonth.expense) / previousMonth.expense) * 100 : null;
+  const smartInsights = useMemo(() => {
+    const now = new Date();
+    const elapsedDays = now.getDate();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const remainingDays = Math.max(0, daysInMonth - elapsedDays);
+    const dailyExpense = monthExpense / Math.max(1, elapsedDays);
+    const dailyNet = (monthIncome - monthExpense) / Math.max(1, elapsedDays);
+    const projectedExpense = dailyExpense * daysInMonth;
+    const projectedBalance = balance + dailyNet * remainingDays;
+    const topCategory = expenseByCategory[0] ?? null;
+    const savingsRate = monthIncome > 0 ? (monthIncome - monthExpense) / monthIncome * 100 : null;
+    const historyKeys = [1, 2, 3].map(offset => {
+      const date = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    });
+    const anomalies = expenseByCategory.flatMap(category => {
+      const pastTotals = historyKeys.map(key => transactions
+        .filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(key) && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === category.name)
+        .reduce((sum, tx) => sum + Number(tx.amount), 0));
+      const average = pastTotals.reduce((sum, value) => sum + value, 0) / pastTotals.length;
+      return average >= 100000 && category.amount >= average * 1.5
+        ? [{ name: category.name, amount: category.amount, average, increase: (category.amount / average - 1) * 100 }]
+        : [];
+    }).sort((a, b) => b.increase - a.increase).slice(0, 3);
+    return { elapsedDays, daysInMonth, remainingDays, dailyExpense, projectedExpense, projectedBalance, topCategory, savingsRate, anomalies };
+  }, [monthExpense, monthIncome, balance, expenseByCategory, transactions, categoryMap]);
   function exportTransactions() {
     const headers = ["Tanggal", "Jenis", "Kategori", "Deskripsi", "Nominal"];
     const rows = transactions.map(tx => [tx.transaction_date, tx.type === "income" ? "Pemasukan" : "Pengeluaran", categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori", tx.description ?? "", String(tx.amount)]);
@@ -295,6 +321,50 @@ export default function Home() {
           <div><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</div>
         </div>
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
+      </section>
+
+      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+        <div style={{ marginBottom: 15 }}>
+          <h2 style={{ margin: 0, fontSize: 19 }}>Smart Financial Insights</h2>
+          <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Ringkasan otomatis dan proyeksi sederhana berdasarkan transaksi bulan berjalan.</p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 15 }}>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
+            <div className="muted" style={{ fontSize: 12 }}>Kategori pengeluaran terbesar</div>
+            <strong style={{ display: "block", marginTop: 6, fontSize: 16 }}>{smartInsights.topCategory?.name ?? "Belum ada data"}</strong>
+            <span className="muted" style={{ fontSize: 12 }}>{smartInsights.topCategory ? formatIDR(smartInsights.topCategory.amount) : "Catat pengeluaran untuk melihat analisis"}</span>
+          </div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
+            <div className="muted" style={{ fontSize: 12 }}>Tingkat tabungan bulan ini</div>
+            <strong style={{ display: "block", marginTop: 6, fontSize: 19, color: smartInsights.savingsRate === null ? "var(--text)" : smartInsights.savingsRate >= 20 ? "var(--green)" : smartInsights.savingsRate >= 0 ? "#d49a24" : "var(--red)" }}>{smartInsights.savingsRate === null ? "Belum tersedia" : smartInsights.savingsRate.toFixed(1) + "%"}</strong>
+            <span className="muted" style={{ fontSize: 12 }}>Dari pemasukan dikurangi pengeluaran</span>
+          </div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
+            <div className="muted" style={{ fontSize: 12 }}>Rata-rata pengeluaran harian</div>
+            <strong style={{ display: "block", marginTop: 6, fontSize: 19 }}>{formatIDR(smartInsights.dailyExpense)}</strong>
+            <span className="muted" style={{ fontSize: 12 }}>Selama {smartInsights.elapsedDays} hari bulan ini</span>
+          </div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
+            <div className="muted" style={{ fontSize: 12 }}>Estimasi pengeluaran akhir bulan</div>
+            <strong style={{ display: "block", marginTop: 6, fontSize: 19 }}>{formatIDR(smartInsights.projectedExpense)}</strong>
+            <span className="muted" style={{ fontSize: 12 }}>Jika laju harian saat ini berlanjut</span>
+          </div>
+          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
+            <div className="muted" style={{ fontSize: 12 }}>Proyeksi saldo akhir bulan</div>
+            <strong style={{ display: "block", marginTop: 6, fontSize: 19, color: smartInsights.projectedBalance < 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(smartInsights.projectedBalance)}</strong>
+            <span className="muted" style={{ fontSize: 12 }}>Perkiraan, bukan saldo aktual</span>
+          </div>
+        </div>
+        <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
+          <strong style={{ fontSize: 14 }}>Insight & rekomendasi</strong>
+          <div style={{ display: "grid", gap: 9, marginTop: 10, fontSize: 13 }}>
+            {monthIncome === 0 && monthExpense === 0 && <p className="muted" style={{ margin: 0 }}>Belum ada transaksi bulan ini. Mulai catat pemasukan dan pengeluaran agar FinTrack dapat menyusun insight.</p>}
+            {monthIncome > 0 && smartInsights.savingsRate !== null && <p style={{ margin: 0 }}>{smartInsights.savingsRate >= 20 ? "Bagus! Tingkat tabunganmu sudah mencapai minimal 20% dari pemasukan." : smartInsights.savingsRate >= 0 ? "Coba tingkatkan porsi tabungan secara bertahap; saat ini masih di bawah 20% pemasukan." : "Pengeluaran sudah melebihi pemasukan bulan ini. Tinjau kembali pengeluaran non-esensial."}</p>}
+            {smartInsights.topCategory && <p style={{ margin: 0 }}>Prioritaskan evaluasi kategori <strong>{smartInsights.topCategory.name}</strong>, karena menjadi pengeluaran terbesar bulan ini ({formatIDR(smartInsights.topCategory.amount)}).</p>}
+            {smartInsights.anomalies.map(item => <p key={item.name} style={{ margin: 0, color: "var(--red)" }}>Pengeluaran kategori <strong>{item.name}</strong> saat ini {item.increase.toFixed(0)}% di atas rata-rata tiga bulan sebelumnya ({formatIDR(item.average)} per bulan). Periksa apakah ada kebutuhan tidak rutin.</p>)}
+            {smartInsights.remainingDays > 0 && <p className="muted" style={{ margin: 0 }}>Masih ada {smartInsights.remainingDays} hari dalam bulan ini. Proyeksi mengasumsikan pola pemasukan dan pengeluaran harian tetap sama.</p>}
+          </div>
+        </div>
       </section>
 
       <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
