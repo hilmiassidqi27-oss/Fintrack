@@ -1,54 +1,288 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
-import {ArrowDownLeft,ArrowUpRight,Plus,Wallet,Sun,Moon,LogOut} from "lucide-react";
-import {createClient} from "@/lib/supabase/client";
-import {calculateBalance,formatIDR,type Transaction} from "@/lib/finance";
-export default function Home(){
- const [transactions,setTransactions]=useState<Transaction[]>([]);
- const [opening,setOpening]=useState(0),[loading,setLoading]=useState(true),[dark,setDark]=useState(false);
- const [showForm,setShowForm]=useState(false),[type,setType]=useState<"income"|"expense">("expense");
- const [amount,setAmount]=useState(""),[description,setDescription]=useState(""),[date,setDate]=useState(new Date().toISOString().slice(0,10));
- const [message,setMessage]=useState("Memuat data keuangan…");
- const supabase=useMemo(()=>{try{return createClient()}catch{return null}},[]);
- useEffect(()=>{if(!supabase){setMessage("Hubungkan Supabase melalui .env.local untuk menyimpan transaksi.");setLoading(false);return}
- let active=true;(async()=>{const {data:auth}=await supabase.auth.getUser();if(!auth.user){setMessage("Login diperlukan. Authentication UI akan dilengkapi pada tahap berikutnya.");setLoading(false);return}
- const [{data:profile},{data,error}]=await Promise.all([
- supabase.from("profiles").select("opening_balance").eq("id",auth.user.id).maybeSingle(),
- supabase.from("transactions").select("*").order("transaction_date",{ascending:false}).limit(100)]);
- if(!active)return;if(error)setMessage("Gagal memuat transaksi. Periksa database dan RLS.");
- setOpening(Number(profile?.opening_balance??0));setTransactions((data??[]) as Transaction[]);setLoading(false)})();
- return()=>{active=false}},[supabase]);
- const income=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+Number(t.amount),0);
- const expense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+Number(t.amount),0);
- const balance=calculateBalance(opening,transactions);
- async function signOut(){ if(!supabase)return; await supabase.auth.signOut(); window.location.href="/login"; }
- async function save(e:React.FormEvent){e.preventDefault();const n=Number(amount);if(!Number.isFinite(n)||n<=0){setMessage("Nominal harus lebih besar dari nol.");return}
- if(!supabase){setMessage("Konfigurasi Supabase belum tersedia.");return}
- const {data:auth}=await supabase.auth.getUser();if(!auth.user){setMessage("Login diperlukan sebelum menyimpan transaksi.");return}
- const {data,error}=await supabase.from("transactions").insert({user_id:auth.user.id,type,amount:n,description:description.trim()||null,transaction_date:date}).select().single();
- if(error){setMessage("Gagal menyimpan transaksi. Periksa konfigurasi database.");return}
- setTransactions(p=>[data as Transaction,...p]);setAmount("");setDescription("");setShowForm(false);setMessage("Transaksi berhasil disimpan.") }
- const field:React.CSSProperties={width:"100%",padding:12,border:"1px solid var(--line)",borderRadius:9,background:"var(--panel)",color:"var(--text)",minWidth:0};
- return <main className={dark?"dark":""} style={{minHeight:"100vh",background:"var(--bg)",color:"var(--text)"}}>
- <div style={{maxWidth:1120,margin:"0 auto",padding:"28px 20px 100px"}}>
- <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:34}}>
- <div style={{display:"flex",alignItems:"center",gap:12}}><div style={{background:"var(--green)",color:"white",padding:10,borderRadius:12}}><Wallet size={23}/></div><div><strong style={{fontSize:22}}>FinTrack</strong><div className="muted" style={{fontSize:13}}>Keuangan pribadi, lebih terarah.</div></div></div>
- <div style={{display:"flex",gap:8}}><button aria-label="Ganti tema" onClick={()=>setDark(!dark)} className="panel" style={{padding:10,cursor:"pointer",color:"var(--text)"}}>{dark?<Sun size={19}/>:<Moon size={19}/>}</button><button aria-label="Keluar" onClick={signOut} className="panel" style={{padding:10,cursor:"pointer",color:"var(--text)"}}><LogOut size={19}/></button></div></header>
- <section style={{marginBottom:24}}><p className="muted" style={{marginBottom:8}}>TOTAL SALDO</p><div style={{fontSize:"clamp(32px,6vw,48px)",fontWeight:750}}>{formatIDR(balance)}</div><p className="muted" style={{fontSize:13}}>Saldo awal ditambah pemasukan dikurangi pengeluaran.</p></section>
- <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:14,marginBottom:28}}>
- <Summary title="Total pemasukan" value={income} color="var(--green)" icon={<ArrowDownLeft/>}/><Summary title="Total pengeluaran" value={expense} color="var(--red)" icon={<ArrowUpRight/>}/></section>
- <section className="panel" style={{padding:20}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:18}}><div><h2 style={{margin:0,fontSize:18}}>Transaksi terakhir</h2><p className="muted" style={{margin:"5px 0 0",fontSize:13}}>Catatan pemasukan dan pengeluaranmu</p></div><button onClick={()=>setShowForm(!showForm)} style={{background:"var(--green)",color:"white",border:0,borderRadius:10,padding:"11px 14px",display:"flex",alignItems:"center",gap:7,cursor:"pointer"}}><Plus size={17}/>Tambah</button></div>
- {showForm&&<form onSubmit={save} style={{display:"grid",gap:12,gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",padding:16,background:"var(--bg)",borderRadius:12,marginBottom:18}}>
- <select aria-label="Jenis transaksi" value={type} onChange={e=>setType(e.target.value as "income"|"expense")} style={field}><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select>
- <input aria-label="Nominal" placeholder="Nominal (Rp)" inputMode="numeric" value={amount} onChange={e=>setAmount(e.target.value)} style={field} required/>
- <input aria-label="Deskripsi" placeholder="Deskripsi" value={description} onChange={e=>setDescription(e.target.value)} style={field}/>
- <input aria-label="Tanggal transaksi" type="date" value={date} onChange={e=>setDate(e.target.value)} style={field} required/>
- <button type="submit" style={{background:"var(--green)",color:"white",border:0,borderRadius:9,padding:12,cursor:"pointer"}}>Simpan transaksi</button></form>}
- <p className="muted" role="status" style={{fontSize:13}}>{message}</p>
- {loading?<p className="muted">Memuat…</p>:transactions.length===0?<div style={{textAlign:"center",padding:"38px 12px"}}><Wallet size={30} color="var(--muted)"/><p style={{fontWeight:600}}>Belum ada transaksi</p><p className="muted" style={{fontSize:13}}>Mulai dengan mencatat pemasukan atau pengeluaran pertamamu.</p></div>:
- <div>{transactions.slice(0,10).map(tx=><div key={tx.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 0",borderTop:"1px solid var(--line)",gap:12}}><div><strong style={{fontSize:14}}>{tx.description||(tx.type==="income"?"Pemasukan":"Pengeluaran")}</strong><div className="muted" style={{fontSize:12,marginTop:4}}>{tx.transaction_date}</div></div><strong style={{color:tx.type==="income"?"var(--green)":"var(--red)",whiteSpace:"nowrap"}}>{tx.type==="income"?"+ ":"− "}{formatIDR(Number(tx.amount))}</strong></div>)}</div>}</section>
- <footer className="muted" style={{fontSize:12,textAlign:"center",padding:24}}>FinTrack · Catat dengan sadar, kelola dengan bijak.</footer></div></main>
+
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
+  Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { calculateBalance, formatIDR, type Transaction, type TransactionType } from "@/lib/finance";
+
+type Category = { id: string; user_id: string | null; name: string; type: TransactionType; icon: string | null };
+type TransactionDraft = { type: TransactionType; amount: string; description: string; transaction_date: string; category_id: string };
+const todayLocal = () => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+const emptyDraft = (): TransactionDraft => ({ type: "expense", amount: "", description: "", transaction_date: todayLocal(), category_id: "" });
+
+export default function Home() {
+  const supabase = useMemo(() => createClient(), []);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [opening, setOpening] = useState(0);
+  const [openingInput, setOpeningInput] = useState("0");
+  const [userName, setUserName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [dark, setDark] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<TransactionDraft>(emptyDraft());
+  const [query, setQuery] = useState("");
+  const [filterType, setFilterType] = useState<"all" | TransactionType>("all");
+  const [filterMonth, setFilterMonth] = useState("all");
+  const [showCategories, setShowCategories] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [newCategoryType, setNewCategoryType] = useState<TransactionType>("expense");
+  const [showBalance, setShowBalance] = useState(false);
+  const [message, setMessage] = useState("Memuat data keuangan…");
+  const [error, setError] = useState("");
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) {
+      setError("Sesi login tidak ditemukan. Silakan masuk kembali.");
+      setLoading(false);
+      return;
+    }
+    const [profileResult, transactionResult, categoryResult] = await Promise.all([
+      supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
+      supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+      supabase.from("categories").select("id,user_id,name,type,icon").order("name", { ascending: true }),
+    ]);
+    if (profileResult.error || transactionResult.error || categoryResult.error) {
+      setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
+    } else {
+      const balance = Number(profileResult.data?.opening_balance ?? 0);
+      setOpening(balance);
+      setOpeningInput(String(balance));
+      setUserName(profileResult.data?.full_name ?? auth.user.email ?? "");
+      setTransactions((transactionResult.data ?? []) as Transaction[]);
+      setCategories((categoryResult.data ?? []) as Category[]);
+      setMessage("Data keuangan berhasil diperbarui.");
+    }
+    setLoading(false);
+  }, [supabase]);
+
+  useEffect(() => { void loadData(); }, [loadData]);
+
+  const income = transactions.filter(t => t.type === "income").reduce((sum, t) => sum + Number(t.amount), 0);
+  const expense = transactions.filter(t => t.type === "expense").reduce((sum, t) => sum + Number(t.amount), 0);
+  const balance = calculateBalance(opening, transactions);
+  const monthKey = todayLocal().slice(0, 7);
+  const monthlyTransactions = transactions.filter(t => t.transaction_date.startsWith(monthKey));
+  const monthIncome = monthlyTransactions.filter(t => t.type === "income").reduce((sum, t) => sum + Number(t.amount), 0);
+  const monthExpense = monthlyTransactions.filter(t => t.type === "expense").reduce((sum, t) => sum + Number(t.amount), 0);
+  const categoryMap = useMemo(() => new Map(categories.map(c => [c.id, c.name])), [categories]);
+  const visibleTransactions = transactions.filter(tx => {
+    const matchesQuery = !query || [tx.description ?? "", categoryMap.get(tx.category_id ?? "") ?? ""].join(" ").toLowerCase().includes(query.toLowerCase());
+    const matchesType = filterType === "all" || tx.type === filterType;
+    const matchesMonth = filterMonth === "all" || tx.transaction_date.startsWith(filterMonth);
+    return matchesQuery && matchesType && matchesMonth;
+  });
+
+  function openNew(type: TransactionType = "expense") {
+    setEditingId(null);
+    setDraft({ ...emptyDraft(), type, category_id: categories.find(c => c.type === type)?.id ?? "" });
+    setShowForm(true);
+  }
+  function openEdit(tx: Transaction) {
+    setEditingId(tx.id);
+    setDraft({ type: tx.type, amount: String(tx.amount), description: tx.description ?? "", transaction_date: tx.transaction_date, category_id: tx.category_id ?? "" });
+    setShowForm(true);
+  }
+  async function saveTransaction(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const amount = Number(draft.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) {
+      setError("Nominal harus lebih besar dari nol dan menggunakan angka yang valid.");
+      return;
+    }
+    if (draft.description.trim().length > 240) {
+      setError("Deskripsi maksimal 240 karakter.");
+      return;
+    }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
+    const payload = {
+      user_id: auth.user.id,
+      type: draft.type,
+      amount,
+      description: draft.description.trim() || null,
+      transaction_date: draft.transaction_date,
+      category_id: draft.category_id || null,
+    };
+    const result = editingId
+      ? await supabase.from("transactions").update(payload).eq("id", editingId).select().single()
+      : await supabase.from("transactions").insert(payload).select().single();
+    if (result.error) {
+      setError(result.error.message || "Transaksi gagal disimpan.");
+    } else {
+      setTransactions(current => {
+        const next = editingId ? current.map(tx => tx.id === editingId ? result.data as Transaction : tx) : [result.data as Transaction, ...current];
+        return next.sort((a, b) => b.transaction_date.localeCompare(a.transaction_date));
+      });
+      setShowForm(false); setEditingId(null); setDraft(emptyDraft());
+      setMessage(editingId ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
+    }
+    setBusy(false);
+  }
+  async function deleteTransaction(tx: Transaction) {
+    if (!window.confirm("Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.")) return;
+    setBusy(true); setError("");
+    const { error } = await supabase.from("transactions").delete().eq("id", tx.id);
+    if (error) setError(error.message || "Transaksi gagal dihapus.");
+    else { setTransactions(current => current.filter(item => item.id !== tx.id)); setMessage("Transaksi berhasil dihapus."); }
+    setBusy(false);
+  }
+  async function addCategory(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const name = newCategory.trim();
+    if (!name || name.length > 60) { setError("Nama kategori harus 1–60 karakter."); return; }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir."); setBusy(false); return; }
+    const { data, error } = await supabase.from("categories").insert({ user_id: auth.user.id, name, type: newCategoryType }).select("id,user_id,name,type,icon").single();
+    if (error) setError(error.message.includes("duplicate") ? "Kategori dengan nama tersebut sudah ada." : error.message);
+    else { setCategories(current => [...current, data as Category].sort((a,b) => a.name.localeCompare(b.name))); setNewCategory(""); setMessage("Kategori berhasil ditambahkan."); }
+    setBusy(false);
+  }
+  async function deleteCategory(category: Category) {
+    if (!category.user_id) return;
+    if (!window.confirm("Hapus kategori ini? Transaksi lama akan tetap tersimpan tanpa kategori.")) return;
+    setBusy(true); setError("");
+    const { error } = await supabase.from("categories").delete().eq("id", category.id);
+    if (error) setError(error.message);
+    else { setCategories(current => current.filter(c => c.id !== category.id)); setTransactions(current => current.map(t => t.category_id === category.id ? { ...t, category_id: null } : t)); setMessage("Kategori berhasil dihapus."); }
+    setBusy(false);
+  }
+  async function saveOpeningBalance(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const value = Number(openingInput);
+    if (!Number.isFinite(value) || value < 0 || value > 9999999999999999) { setError("Saldo awal harus nol atau lebih."); return; }
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError("Sesi login berakhir."); setBusy(false); return; }
+    const { error } = await supabase.from("profiles").update({ opening_balance: value }).eq("id", auth.user.id);
+    if (error) setError(error.message);
+    else { setOpening(value); setShowBalance(false); setMessage("Saldo awal berhasil diperbarui."); }
+    setBusy(false);
+  }
+  async function signOut() { await supabase.auth.signOut(); window.location.href = "/login"; }
+
+  const field: React.CSSProperties = { width: "100%", padding: 11, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)", minWidth: 0 };
+  const button: React.CSSProperties = { border: "1px solid var(--line)", borderRadius: 9, padding: "9px 11px", background: "var(--panel)", color: "var(--text)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 };
+  const primary: React.CSSProperties = { ...button, background: "var(--green)", color: "white", borderColor: "var(--green)" };
+
+  return <main className={dark ? "dark" : ""} style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
+    <div style={{ maxWidth: 1160, margin: "0 auto", padding: "26px 18px 80px" }}>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
+          <div style={{ background: "var(--green)", color: "white", padding: 10, borderRadius: 12 }}><Wallet size={23}/></div>
+          <div><strong style={{ fontSize: 22 }}>FinTrack</strong><div className="muted" style={{ fontSize: 13 }}>Halo, {userName || "teman"} · Keuangan lebih terarah.</div></div>
+        </div>
+        <div style={{ display: "flex", gap: 7 }}>
+          <button aria-label="Muat ulang data" onClick={() => void loadData()} style={button}><RefreshCw size={17}/></button>
+          <button aria-label="Kelola kategori" onClick={() => setShowCategories(true)} style={button}><Tags size={17}/><span className="hide-mobile">Kategori</span></button>
+          <button aria-label="Saldo awal" onClick={() => setShowBalance(true)} style={button}><Settings2 size={17}/></button>
+          <button aria-label="Ganti tema" onClick={() => setDark(!dark)} style={button}>{dark ? <Sun size={17}/> : <Moon size={17}/>}</button>
+          <button aria-label="Keluar" onClick={signOut} style={button}><LogOut size={17}/></button>
+        </div>
+      </header>
+
+      {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--red) 12%, var(--panel))", border: "1px solid var(--red)", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 }}>{error}<button onClick={() => setError("")} aria-label="Tutup" style={{ float: "right", border: 0, background: "transparent", color: "inherit", cursor: "pointer" }}><X size={16}/></button></div>}
+      <section className="panel" style={{ padding: "22px 24px", marginBottom: 16, background: "linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--green) 9%,var(--panel)))" }}>
+        <div className="muted" style={{ fontSize: 12, letterSpacing: 1, fontWeight: 700 }}>TOTAL SALDO</div>
+        <div style={{ fontSize: "clamp(32px,6vw,48px)", fontWeight: 800, margin: "8px 0" }}>{formatIDR(balance)}</div>
+        <div className="muted" style={{ fontSize: 13 }}>Saldo awal {formatIDR(opening)} + pemasukan − pengeluaran</div>
+      </section>
+
+      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
+        <Summary title="Total pemasukan" value={income} color="var(--green)" icon={<ArrowDownLeft size={19}/>}/>
+        <Summary title="Total pengeluaran" value={expense} color="var(--red)" icon={<ArrowUpRight size={19}/>}/>
+        <Summary title="Pemasukan bulan ini" value={monthIncome} color="var(--green)" icon={<CalendarDays size={19}/>}/>
+        <Summary title="Pengeluaran bulan ini" value={monthExpense} color="var(--red)" icon={<CalendarDays size={19}/>}/>
+      </section>
+
+      <section className="panel" style={{ padding: 19 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
+          <div><h2 style={{ margin: 0, fontSize: 19 }}>Riwayat transaksi</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>{visibleTransactions.length} transaksi ditampilkan</p></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button onClick={() => openNew("income")} style={primary}><Plus size={16}/> Pemasukan</button>
+            <button onClick={() => openNew("expense")} style={primary}><Plus size={16}/> Pengeluaran</button>
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 14 }}>
+          <div style={{ position: "relative" }}><Search size={16} style={{ position: "absolute", left: 10, top: 12, color: "var(--muted)" }}/><input aria-label="Cari transaksi" placeholder="Cari transaksi…" value={query} onChange={e => setQuery(e.target.value)} style={{ ...field, paddingLeft: 34 }}/></div>
+          <select aria-label="Filter jenis transaksi" value={filterType} onChange={e => setFilterType(e.target.value as typeof filterType)} style={field}><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
+          <input aria-label="Filter bulan" type="month" value={filterMonth === "all" ? "" : filterMonth} onChange={e => setFilterMonth(e.target.value || "all")} style={field}/>
+          {filterMonth !== "all" && <button style={button} onClick={() => setFilterMonth("all")}>Hapus filter bulan <X size={14}/></button>}
+        </div>
+
+        {loading ? <p className="muted" style={{ padding: 22, textAlign: "center" }}>Memuat data…</p> : visibleTransactions.length === 0 ? <div style={{ textAlign: "center", padding: "36px 12px" }}><Wallet size={30} color="var(--muted)"/><p style={{ fontWeight: 650 }}>{transactions.length ? "Transaksi tidak ditemukan" : "Belum ada transaksi"}</p><p className="muted" style={{ fontSize: 13 }}>Catat transaksi pertamamu menggunakan tombol di atas.</p></div> :
+          <div>{visibleTransactions.map(tx => <div key={tx.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "13px 0", borderTop: "1px solid var(--line)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+              <div style={{ width: 38, height: 38, borderRadius: 12, display: "grid", placeItems: "center", flexShrink: 0, color: tx.type === "income" ? "var(--green)" : "var(--red)", background: tx.type === "income" ? "color-mix(in srgb,var(--green) 12%,transparent)" : "color-mix(in srgb,var(--red) 12%,transparent)" }}>{tx.type === "income" ? <ArrowDownLeft size={19}/> : <ArrowUpRight size={19}/>}</div>
+              <div style={{ minWidth: 0 }}><strong style={{ fontSize: 14, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tx.description || (tx.type === "income" ? "Pemasukan" : "Pengeluaran")}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{tx.transaction_date} · {categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"}</div></div>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+              <strong style={{ color: tx.type === "income" ? "var(--green)" : "var(--red)", fontSize: 14, whiteSpace: "nowrap" }}>{tx.type === "income" ? "+ " : "− "}{formatIDR(Number(tx.amount))}</strong>
+              <button aria-label="Edit transaksi" onClick={() => openEdit(tx)} style={{ ...button, padding: 7 }}><Pencil size={15}/></button>
+              <button aria-label="Hapus transaksi" disabled={busy} onClick={() => void deleteTransaction(tx)} style={{ ...button, padding: 7, color: "var(--red)" }}><Trash2 size={15}/></button>
+            </div>
+          </div>)}</div>}
+        <p className="muted" role="status" style={{ fontSize: 12, margin: "14px 0 0" }}>{message}</p>
+      </section>
+      <footer className="muted" style={{ fontSize: 12, textAlign: "center", padding: 22 }}>FinTrack · Catat dengan sadar, kelola dengan bijak.</footer>
+    </div>
+
+    {showForm && <Modal title={editingId ? "Edit transaksi" : draft.type === "income" ? "Tambah pemasukan" : "Tambah pengeluaran"} onClose={() => { setShowForm(false); setEditingId(null); setError(""); }}>
+      <form onSubmit={saveTransaction} style={{ display: "grid", gap: 12 }}>
+        <label className="form-label">Jenis transaksi<select value={draft.type} onChange={e => { const type = e.target.value as TransactionType; setDraft(d => ({ ...d, type, category_id: categories.find(c => c.type === type)?.id ?? "" })); }} style={field}><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select></label>
+        <label className="form-label">Nominal (Rp)<input type="number" min="1" step="1" inputMode="numeric" required value={draft.amount} onChange={e => setDraft(d => ({ ...d, amount: e.target.value }))} placeholder="Contoh: 150000" style={field}/></label>
+        <label className="form-label">Kategori<select value={draft.category_id} onChange={e => setDraft(d => ({ ...d, category_id: e.target.value }))} style={field}><option value="">Tanpa kategori</option>{categories.filter(c => c.type === draft.type).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label className="form-label">Deskripsi<input maxLength={240} value={draft.description} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} placeholder="Contoh: Gaji bulan Desember" style={field}/></label>
+        <label className="form-label">Tanggal<input type="date" required value={draft.transaction_date} onChange={e => setDraft(d => ({ ...d, transaction_date: e.target.value }))} style={field}/></label>
+        <button disabled={busy} type="submit" style={{ ...primary, padding: 12, opacity: busy ? .65 : 1 }}>{busy ? "Menyimpan…" : editingId ? "Simpan perubahan" : "Simpan transaksi"}</button>
+      </form>
+    </Modal>}
+
+    {showCategories && <Modal title="Kelola kategori" onClose={() => setShowCategories(false)}>
+      <form onSubmit={addCategory} style={{ display: "grid", gap: 10, marginBottom: 18 }}>
+        <label className="form-label">Nama kategori<input maxLength={60} required value={newCategory} onChange={e => setNewCategory(e.target.value)} placeholder="Contoh: Investasi" style={field}/></label>
+        <label className="form-label">Jenis<select value={newCategoryType} onChange={e => setNewCategoryType(e.target.value as TransactionType)} style={field}><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select></label>
+        <button disabled={busy} type="submit" style={primary}><Plus size={16}/> Tambah kategori</button>
+      </form>
+      <div style={{ display: "grid", gap: 7, maxHeight: 330, overflow: "auto" }}>
+        {categories.map(c => <div key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "9px 10px", border: "1px solid var(--line)", borderRadius: 9, gap: 8 }}>
+          <div><strong style={{ fontSize: 13 }}>{c.name}</strong><div className="muted" style={{ fontSize: 11 }}>{c.type === "income" ? "Pemasukan" : "Pengeluaran"}{c.user_id ? " · Kategori saya" : " · Bawaan"}</div></div>
+          {c.user_id && <button disabled={busy} onClick={() => void deleteCategory(c)} aria-label={"Hapus kategori " + c.name} style={{ ...button, color: "var(--red)", padding: 7 }}><Trash2 size={14}/></button>}
+        </div>)}
+      </div>
+    </Modal>}
+
+    {showBalance && <Modal title="Atur saldo awal" onClose={() => setShowBalance(false)}>
+      <p className="muted" style={{ fontSize: 13, marginTop: 0 }}>Masukkan saldo yang sudah kamu miliki sebelum mulai mencatat transaksi di FinTrack.</p>
+      <form onSubmit={saveOpeningBalance} style={{ display: "grid", gap: 12 }}>
+        <label className="form-label">Saldo awal (Rp)<input type="number" min="0" step="1" required value={openingInput} onChange={e => setOpeningInput(e.target.value)} style={field}/></label>
+        <button disabled={busy} type="submit" style={primary}>{busy ? "Menyimpan…" : "Simpan saldo awal"}</button>
+      </form>
+    </Modal>}
+  </main>;
 }
-function Summary({title,value,color,icon}:{title:string;value:number;color:string;icon:React.ReactNode}){
- return <div className="panel" style={{padding:18}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}><span className="muted" style={{fontSize:13}}>{title}</span><span style={{color}}>{icon}</span></div><div style={{fontSize:23,fontWeight:700,marginTop:12}}>{formatIDR(value)}</div></div>
+
+function Summary({ title, value, color, icon }: { title: string; value: number; color: string; icon: React.ReactNode }) {
+  return <div className="panel" style={{ padding: 16 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="muted" style={{ fontSize: 12 }}>{title}</span><span style={{ color }}>{icon}</span></div><div style={{ fontSize: 21, fontWeight: 750, marginTop: 10 }}>{formatIDR(value)}</div></div>;
+}
+function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+  return <div role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,.55)", display: "grid", placeItems: "center", padding: 16 }}>
+    <section role="dialog" aria-modal="true" aria-label={title} className="panel" style={{ width: "100%", maxWidth: 480, maxHeight: "90vh", overflow: "auto", padding: 20, boxShadow: "0 20px 70px rgba(0,0,0,.25)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}><h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2><button onClick={onClose} aria-label="Tutup" style={{ border: 0, background: "transparent", color: "var(--text)", cursor: "pointer" }}><X size={19}/></button></div>
+      {children}
+    </section>
+  </div>;
 }
