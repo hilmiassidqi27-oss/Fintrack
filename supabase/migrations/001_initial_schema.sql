@@ -42,3 +42,10 @@ insert into public.categories(user_id,name,type,icon) values
 (null,'Transportasi','expense','car'),(null,'Tagihan','expense','receipt'),(null,'Belanja','expense','shopping-bag'),
 (null,'Hiburan','expense','film'),(null,'Kesehatan','expense','heart-pulse'),(null,'Pendidikan','expense','book-open'),
 (null,'Lainnya','expense','circle') on conflict do nothing;
+
+-- Explicit Data API privileges for authenticated application users.
+-- RLS policies above remain the row-level authorization boundary.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.categories to authenticated;
+grant select, insert, update, delete on table public.transactions to authenticated;
