@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
-  Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays, TrendingUp, Download,
+  Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays, TrendingUp, Download, Eye, EyeOff, LayoutDashboard, Receipt, ChartNoAxesCombined, PiggyBank, CalendarClock,
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { createClient } from "@/lib/supabase/client";
@@ -64,6 +64,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [dark, setDark] = useState(false);
+  const [privacyMode, setPrivacyMode] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<TransactionDraft>(emptyDraft());
@@ -515,7 +516,7 @@ export default function Home() {
   const button: React.CSSProperties = { border: "1px solid var(--line)", borderRadius: 9, padding: "9px 11px", background: "var(--panel)", color: "var(--text)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 };
   const primary: React.CSSProperties = { ...button, background: "var(--green)", color: "white", borderColor: "var(--green)" };
 
-  return <main className={dark ? "dark" : ""} style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
+  return <main className={(dark ? "dark " : "") + (privacyMode ? "privacy-mode" : "")} style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
     <div style={{ maxWidth: 1160, margin: "0 auto", padding: "26px 18px 80px" }}>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
@@ -524,6 +525,7 @@ export default function Home() {
         </div>
         <div style={{ display: "flex", gap: 7 }}>
           <button aria-label="Muat ulang data" onClick={() => void loadData()} style={button}><RefreshCw size={17}/></button>
+          <button aria-label={privacyMode ? "Tampilkan nominal" : "Samarkan nominal"} aria-pressed={privacyMode} onClick={() => setPrivacyMode(value => !value)} style={button}>{privacyMode ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
           <button aria-label="Kelola kategori" onClick={() => setShowCategories(true)} style={button}><Tags size={17}/><span className="hide-mobile">Kategori</span></button>
           <button aria-label="Saldo awal" onClick={() => setShowBalance(true)} style={button}><Settings2 size={17}/></button>
           <button aria-label="Ganti tema" onClick={() => setDark(!dark)} style={button}>{dark ? <Sun size={17}/> : <Moon size={17}/>}</button>
@@ -531,8 +533,16 @@ export default function Home() {
         </div>
       </header>
 
+      <nav className="fintrack-dock" aria-label="Navigasi utama">
+        <a className="active" href="#overview"><LayoutDashboard size={16}/><span>Overview</span></a>
+        <a href="#transactions"><Receipt size={16}/><span>Transaksi</span></a>
+        <a href="#budgets"><ChartNoAxesCombined size={16}/><span>Anggaran</span></a>
+        <a href="#goals"><PiggyBank size={16}/><span>Tabungan</span></a>
+        <a href="#reports"><CalendarClock size={16}/><span>Laporan</span></a>
+      </nav>
+
       {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--red) 12%, var(--panel))", border: "1px solid var(--red)", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 }}>{error}<button onClick={() => setError("")} aria-label="Tutup" style={{ float: "right", border: 0, background: "transparent", color: "inherit", cursor: "pointer" }}><X size={16}/></button></div>}
-      <section className="panel" style={{ padding: "22px 24px", marginBottom: 16, background: "linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--green) 9%,var(--panel)))" }}>
+      <section id="overview" className="panel hero-balance" style={{ padding: "22px 24px", marginBottom: 16, background: "var(--panel)" }}>
         <div className="muted" style={{ fontSize: 12, letterSpacing: 1, fontWeight: 700 }}>TOTAL SALDO</div>
         <div style={{ fontSize: "clamp(32px,6vw,48px)", fontWeight: 800, margin: "8px 0" }}>{formatIDR(balance)}</div>
         <div className="muted" style={{ fontSize: 13 }}>Saldo awal {formatIDR(opening)} + pemasukan − pengeluaran</div>
@@ -545,7 +555,7 @@ export default function Home() {
         <Summary title="Pengeluaran bulan ini" value={monthExpense} color="var(--red)" icon={<CalendarDays size={19}/>}/>
       </section>
 
-      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+      <section id="analytics" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Analisis keuangan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Tren enam bulan terakhir · berdasarkan transaksi yang tercatat</p></div>
           <button onClick={exportTransactions} style={button}><Download size={16}/> Ekspor CSV</button>
@@ -587,7 +597,7 @@ export default function Home() {
         <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>CSV dapat dibuka di Microsoft Excel atau Google Sheets. Untuk PDF, pilih “Save as PDF” pada dialog cetak browser.</p>
       </section>
 
-<section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+<section id="recurring" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Recurring Transactions</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur transaksi harian, mingguan, atau bulanan. Jadwal diproses saat kamu menekan tombol, sehingga tidak ada transaksi otomatis tanpa konfirmasi.</p></div>
         <form onSubmit={createRecurringSchedule} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
           <input aria-label="Nama jadwal rutin" required maxLength={100} placeholder="Nama jadwal (contoh: Gaji)" value={recurringTitle} onChange={e=>setRecurringTitle(e.target.value)} style={field}/>
@@ -615,7 +625,7 @@ export default function Home() {
         })}</div> : <div className="muted" style={{ textAlign: "center", padding: 20, fontSize: 13 }}>Belum ada jadwal transaksi rutin.</div>}
       </section>
 
-      <section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+      <section id="goals" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Financial Goals & Savings Tracker</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Buat target tabungan dan catat setiap setoran untuk memantau progresnya.</p></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total target</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalSavingsTargets)}</strong></div>
@@ -759,7 +769,7 @@ export default function Home() {
         </>}
       </section>
 
-<section className="panel" style={{ padding: 19, marginBottom: 16 }}>
+<section id="budgets" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
@@ -784,7 +794,7 @@ export default function Home() {
         })}</div> : <div className="muted" style={{ textAlign: "center", padding: 24, fontSize: 13 }}>Belum ada anggaran untuk bulan ini. Tambahkan anggaran kategori pertamamu.</div>}
       </section>
 
-      <section className="panel" style={{ padding: 19 }}>
+      <section id="transactions" className="panel section-card" style={{ padding: 19 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Riwayat transaksi</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>{visibleTransactions.length} transaksi ditampilkan</p></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
