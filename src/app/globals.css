@@ -115,3 +115,73 @@ main .recharts-cartesian-grid line { stroke: var(--line); }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+
+/* FinTrack dashboard navigation and privacy */
+.fintrack-dock {
+  position: sticky;
+  top: 12px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 22px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  backdrop-filter: blur(14px);
+}
+.fintrack-dock a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms cubic-bezier(.16,1,.3,1), color 160ms cubic-bezier(.16,1,.3,1);
+}
+.fintrack-dock a:hover { background: var(--bg); color: var(--text); }
+.fintrack-dock a.active { background: var(--text); color: var(--panel); }
+.hero-balance { position: relative; overflow: hidden; }
+.hero-balance::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent-iris, #9A83FF);
+}
+.section-card { scroll-margin-top: 82px; }
+.money-value { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.privacy-mode .money-value,
+.privacy-mode .panel strong {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 160ms ease;
+}
+@media (max-width: 700px) {
+  .fintrack-dock {
+    top: 8px;
+    width: 100%;
+    justify-content: space-between;
+    gap: 1px;
+    margin-bottom: 18px;
+  }
+  .fintrack-dock a { flex: 1 1 0; padding: 0 7px; gap: 5px; font-size: 10px; }
+  .fintrack-dock a svg { width: 15px; height: 15px; }
+}
+@media (max-width: 420px) {
+  .fintrack-dock a { flex-direction: column; gap: 2px; min-height: 43px; font-size: 9px; }
+}
