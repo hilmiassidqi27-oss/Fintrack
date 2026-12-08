@@ -850,7 +850,7 @@ export default function FinTrackApp() {
 )}
 
 {routeKey === "budgets" && (
-<section id="budgets" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="budgets" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
