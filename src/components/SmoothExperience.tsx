@@ -23,8 +23,6 @@ export default function SmoothExperience({ children }: { children: React.ReactNo
     gsap.ticker.lagSmoothing(0);
 
     const context = gsap.context(() => {
-      // Keep dedicated finance workspaces static: transforming dense text cards
-      // can create blurry/doubled glyphs during scroll on some browser/GPU combinations.
       gsap.utils.toArray<HTMLElement>(".dashboard-quick-actions, .support-hub, .recent-transactions").forEach((element) => {
         gsap.fromTo(element,
           { autoAlpha: 0, y: 18 },
@@ -53,9 +51,9 @@ export default function SmoothExperience({ children }: { children: React.ReactNo
     <motion.div
       key={pathname}
       className="app-motion-shell"
-      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
     >
       {children}
     </motion.div>

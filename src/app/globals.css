@@ -325,3 +325,326 @@ main .recharts-cartesian-grid line { stroke: var(--line); }
 }
 .chart-empty-state strong { color: var(--text); font-size: 13px; }
 .chart-empty-state span { max-width: 290px; font-size: 12px; line-height: 1.6; }
+
+
+/* Dedicated page navigation and compact dashboard information architecture */
+html { scroll-behavior: auto; }
+.app-motion-shell { min-height: 100vh; }
+.eyebrow { display: block; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.route-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 26px 0 22px; }
+.route-heading h1 { margin: 7px 0 4px; font-size: clamp(27px, 4vw, 38px); line-height: 1.05; letter-spacing: -.05em; font-weight: 750; }
+.route-heading p { margin: 0; font-size: 13px; }
+.back-dashboard { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 12px; font-weight: 650; }
+.dashboard-quick-actions { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px 22px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
+.dashboard-quick-actions h2,.support-heading h2,.recent-heading h2 { margin: 5px 0 3px; font-size: 17px; letter-spacing: -.025em; }
+.dashboard-quick-actions p,.support-heading p { margin: 0; font-size: 12px; }
+.quick-action-buttons { display: flex; gap: 8px; flex: 0 0 auto; }
+.quick-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--text); color: var(--panel); font-size: 12px; font-weight: 650; cursor: pointer; }
+.quick-action.expense { background: var(--panel); color: var(--text); }
+.support-hub { margin: 0 0 16px; padding: 19px 20px; border: 1px solid var(--line); border-radius: var(--radius-card); background: color-mix(in srgb, var(--panel) 65%, var(--bg)); }
+.support-heading,.recent-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.support-count { color: var(--muted); font-size: 10px; letter-spacing: .1em; font-weight: 700; }
+.support-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.support-grid > a,.support-grid > button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.support-grid > a:hover,.support-grid > button:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+.support-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 10px; background: var(--bg); color: var(--muted); }
+.support-grid strong,.support-grid small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.support-grid strong { font-size: 11px; }
+.support-grid small { margin-top: 2px; color: var(--muted); font-size: 10px; }
+.support-arrow { margin-left: auto; color: var(--muted); font-size: 13px; }
+.recent-transactions { padding: 18px 20px; margin-bottom: 16px; }
+.recent-heading a { color: var(--text); font-size: 12px; font-weight: 650; text-decoration: none; }
+.recent-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); }
+.recent-row strong { display: block; font-size: 12px; }
+.recent-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.income-text { color: var(--green); white-space: nowrap; }
+.expense-text { color: var(--red); white-space: nowrap; }
+@media (max-width: 760px) {
+ .route-heading { align-items: flex-start; flex-direction: column; margin: 20px 0 16px; }
+ .dashboard-quick-actions { align-items: flex-start; flex-direction: column; padding: 17px; }
+ .quick-action-buttons { width: 100%; }
+ .quick-action-buttons button { flex: 1; }
+ .support-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .support-hub,.recent-transactions { padding: 16px; }
+}
+@media (max-width: 390px) {
+ .support-grid { gap: 6px; }
+ .support-grid > a,.support-grid > button { padding: 9px 8px; gap: 7px; }
+ .support-icon { flex-basis: 29px; width: 29px; height: 29px; }
+}
+
+
+/* Final accessibility and motion polish */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--text) 72%, transparent);
+  outline-offset: 3px;
+}
+:where(button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+.support-grid > a,
+.support-grid > button,
+.back-dashboard,
+.quick-action {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+.support-grid > a:active,
+.support-grid > button:active,
+.quick-action:active {
+  transform: scale(.985);
+}
+.route-heading,
+.dashboard-quick-actions,
+.support-hub,
+.recent-transactions {
+  scroll-margin-top: 88px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .support-grid > a:hover,
+  .support-grid > button:hover,
+  .support-grid > a:active,
+  .support-grid > button:active,
+  .quick-action:active {
+    transform: none !important;
+  }
+}
+
+
+/* Compact density for transaction and budget workspaces */
+.compact-finance-panel {
+  padding: 16px !important;
+  border-radius: 18px;
+}
+.compact-finance-panel > div:first-child h2 {
+  font-size: 16px !important;
+  letter-spacing: -.02em;
+}
+.compact-finance-panel > div:first-child p {
+  font-size: 11px !important;
+}
+.budget-page .budget-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 12px !important;
+  align-items: stretch;
+}
+.budget-page .budget-summary-grid > div {
+  min-width: 0;
+  padding: 12px !important;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.budget-page .budget-summary-grid > div > .muted {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.budget-page .budget-summary-grid strong {
+  display: block;
+  font-size: clamp(12px, 1.3vw, 15px) !important;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.budget-page .budget-entry-form {
+  gap: 7px !important;
+  margin-bottom: 12px !important;
+}
+.budget-page .budget-entry-form input,
+.budget-page .budget-entry-form select,
+.transactions-page .transaction-filter-grid input,
+.transactions-page .transaction-filter-grid select {
+  min-height: 38px;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+  font-size: 12px;
+}
+.budget-page .budget-entry-form button {
+  min-height: 38px;
+  padding: 8px 12px !important;
+  font-size: 12px;
+}
+.budget-page .budget-list {
+  gap: 8px !important;
+}
+.budget-page .budget-list > div {
+  padding: 10px !important;
+  border-radius: 10px !important;
+}
+.budget-page .budget-list > div strong {
+  font-size: 12px !important;
+}
+.budget-page .budget-list > div > div:nth-child(2) {
+  margin-top: 7px !important;
+  height: 7px !important;
+}
+.budget-page .budget-list > div > div:nth-child(3) {
+  font-size: 11px !important;
+}
+.transactions-page .transaction-filter-grid {
+  gap: 7px !important;
+  margin-bottom: 10px !important;
+}
+.transactions-page .transaction-list .transaction-row {
+  gap: 8px !important;
+  padding: 9px 0 !important;
+}
+.transactions-page .transaction-row > div:first-child {
+  gap: 9px !important;
+}
+.transactions-page .transaction-row > div:first-child > div:first-child {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 9px !important;
+}
+.transactions-page .transaction-row > div:first-child > div:first-child svg {
+  width: 16px;
+  height: 16px;
+}
+.transactions-page .transaction-row > div:first-child strong {
+  font-size: 12px !important;
+}
+.transactions-page .transaction-row > div:first-child .muted {
+  font-size: 10px !important;
+}
+.transactions-page .transaction-row > div:last-child {
+  gap: 5px !important;
+}
+.transactions-page .transaction-row > div:last-child strong {
+  font-size: 12px !important;
+}
+.transactions-page .transaction-row > div:last-child button {
+  padding: 6px !important;
+  min-width: 30px;
+  min-height: 30px;
+}
+.transactions-page .transaction-row > div:last-child button svg {
+  width: 13px;
+  height: 13px;
+}
+@media (max-width: 760px) {
+  .budget-page .budget-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .budget-page .budget-summary-grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .compact-finance-panel { padding: 13px !important; }
+  .budget-page .budget-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .transactions-page .transaction-row > div:last-child {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .transactions-page .transaction-row > div:last-child strong {
+    width: 100%;
+    text-align: right;
+  }
+}
+
+
+/* Keep small labels and form controls crisp in finance workspaces */
+.compact-finance-panel .muted,
+.compact-finance-panel input,
+.compact-finance-panel select,
+.compact-finance-panel textarea,
+.compact-finance-panel input::placeholder {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  text-shadow: none !important;
+}
+.compact-finance-panel .muted {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  font-weight: 500;
+}
+.compact-finance-panel input,
+.compact-finance-panel select,
+.compact-finance-panel textarea {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+.compact-finance-panel input::placeholder {
+  font-size: 13px !important;
+  opacity: 1;
+}
+
+
+/* Stable, non-animated metric text rendered by React + Tailwind */
+.finance-stat-grid {
+  width: 100%;
+  align-items: stretch;
+}
+.finance-stat-card {
+  position: relative;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  transform: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  contain: paint;
+}
+.finance-stat-card,
+.finance-stat-card * {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-kerning: normal;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  transform: none !important;
+  filter: none !important;
+}
+.finance-stat-label {
+  color: var(--muted);
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.finance-stat-value {
+  color: var(--text);
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.finance-stat-value.is-positive {
+  color: var(--green) !important;
+}
+.finance-control,
+.finance-control option,
+.compact-finance-panel .finance-control,
+.compact-finance-panel .finance-control::placeholder {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  font-kerning: normal;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  line-height: 1.4 !important;
+  text-shadow: none !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  transform: none !important;
+  filter: none !important;
+}
