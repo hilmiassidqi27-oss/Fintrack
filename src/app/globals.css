@@ -242,3 +242,70 @@ main .recharts-cartesian-grid line { stroke: var(--line); }
   .summary-grid { gap: 8px !important; }
   .summary-grid > .panel { padding: 11px !important; }
 }
+
+/* Product polish: editorial Bento analytics, loading and empty states */
+.analytics-shell { overflow: hidden; }
+.analytics-heading { gap: 14px !important; }
+.analytics-heading > div { min-width: 0; }
+.analytics-kpis {
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(0, 1fr)) !important;
+}
+.bento-tile {
+  min-width: 0;
+  min-height: 86px;
+  border: 1px solid var(--line);
+  border-radius: 15px !important;
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.bento-cashflow {
+  background: color-mix(in srgb, var(--green) 8%, var(--bg)) !important;
+}
+.bento-chart {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+}
+.bento-chart-primary { min-height: 320px; }
+.bento-chart-secondary { min-height: 320px; }
+.bento-chart h3 { display: flex; align-items: center; min-height: 22px; }
+.bento-chart .recharts-responsive-container { min-width: 0; }
+.empty-state {
+  border: 1px dashed var(--line);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+}
+.loading-state {
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--surface-subtle), var(--bg), var(--surface-subtle));
+  background-size: 200% 100%;
+  animation: fintrack-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes fintrack-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .bento-tile:hover { transform: translateY(-2px); border-color: var(--border-hover); }
+  .bento-chart:hover { border-color: var(--border-hover); }
+  main .panel:not(.analytics-shell):hover { border-color: var(--border-hover); }
+}
+@media (max-width: 760px) {
+  .analytics-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .bento-cashflow { grid-column: 1 / -1; }
+  .analytics-bento { grid-template-columns: minmax(0, 1fr) !important; gap: 12px !important; }
+  .bento-chart { padding: 13px; border-radius: 16px; }
+  .bento-chart-primary, .bento-chart-secondary { min-height: 0; }
+  .bento-chart > div[style*="height: 260px"] { height: 230px !important; }
+}
+@media (max-width: 380px) {
+  .analytics-kpis { gap: 8px !important; }
+  .bento-tile { padding: 11px !important; }
+  .bento-tile strong { font-size: 15px !important; overflow-wrap: anywhere; }
+  .bento-chart > div[style*="height: 260px"] { height: 210px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bento-tile, .bento-chart { transition: none !important; }
+  .loading-state { animation: none !important; }
+}
