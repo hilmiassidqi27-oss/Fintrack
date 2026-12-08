@@ -827,3 +827,9 @@ main .section-card:not(.hero-balance) {
   .budget-page .budget-list > div,
   .savings-page article { transition: none !important; }
 }
+
+/* The app root has its own canvas, so place the quiet gradient on main as well. */
+main {
+  background-image: radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--iris) 5%, transparent) 0, transparent 34rem);
+  background-repeat: no-repeat;
+}
