@@ -581,3 +581,70 @@ html { scroll-behavior: auto; }
   font-size: 13px !important;
   opacity: 1;
 }
+
+
+/* Stable, non-animated metric text rendered by React + Tailwind */
+.finance-stat-grid {
+  width: 100%;
+  align-items: stretch;
+}
+.finance-stat-card {
+  position: relative;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  transform: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  contain: paint;
+}
+.finance-stat-card,
+.finance-stat-card * {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-kerning: normal;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  text-shadow: none !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  transform: none !important;
+  filter: none !important;
+}
+.finance-stat-label {
+  color: var(--muted);
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.finance-stat-value {
+  color: var(--text);
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  line-height: 1.4 !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.finance-stat-value.is-positive {
+  color: var(--green) !important;
+}
+.finance-control,
+.finance-control option,
+.compact-finance-panel .finance-control,
+.compact-finance-panel .finance-control::placeholder {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+  font-kerning: normal;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  line-height: 1.4 !important;
+  text-shadow: none !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  transform: none !important;
+  filter: none !important;
+}
