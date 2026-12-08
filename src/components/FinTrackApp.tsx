@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
   Pencil, Trash2, Search, X, Tags, RefreshCw, Settings2, CalendarDays, TrendingUp, Download, Eye, EyeOff, LayoutDashboard, Receipt, ChartNoAxesCombined, PiggyBank, CalendarClock,
@@ -23,6 +23,23 @@ const todayLocal = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 const emptyDraft = (): TransactionDraft => ({ type: "expense", amount: "", description: "", transaction_date: todayLocal(), category_id: "" });
+
+type FinanceStatCardProps = {
+  label: string;
+  value: ReactNode;
+  tone?: "default" | "positive";
+};
+
+function FinanceStatCard({ label, value, tone = "default" }: FinanceStatCardProps) {
+  return (
+    <div className="finance-stat-card min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-3">
+      <span className="finance-stat-label block text-[12px] leading-[1.4] font-medium tracking-normal">{label}</span>
+      <strong className={`finance-stat-value mt-1.5 block text-[14px] leading-5 font-semibold tabular-nums ${tone === "positive" ? "is-positive" : ""}`}>
+        {value}
+      </strong>
+    </div>
+  );
+}
 
 export default function FinTrackApp() {
   const pathname = usePathname();
@@ -689,12 +706,12 @@ export default function FinTrackApp() {
 )}
 
       {routeKey === "savings" && (
-<section id="goals" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="goals" className="panel section-card reveal-on-scroll compact-finance-panel savings-page" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Target Keuangan & Tabungan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Buat target tabungan dan catat setiap setoran untuk memantau progresnya.</p></div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 15 }}>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total target</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalSavingsTargets)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total terkumpul</div><strong style={{ display: "block", marginTop: 5, color: "var(--green)" }}>{formatIDR(totalSavedForGoals)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Jumlah target</div><strong style={{ display: "block", marginTop: 5 }}>{savingsGoals.length} target</strong></div>
+        <div className="finance-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+          <FinanceStatCard label="Total target" value={formatIDR(totalSavingsTargets)} />
+          <FinanceStatCard label="Total terkumpul" value={formatIDR(totalSavedForGoals)} tone="positive" />
+          <FinanceStatCard label="Jumlah target" value={`${savingsGoals.length} target`} />
         </div>
         <form onSubmit={createSavingsGoal} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
           <input aria-label="Nama target tabungan" required maxLength={100} placeholder="Contoh: Dana darurat" value={goalTitle} onChange={e => setGoalTitle(e.target.value)} style={field}/>
@@ -855,10 +872,10 @@ export default function FinTrackApp() {
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
         </div>
-        <div className="budget-summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10, marginBottom: 15 }}>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total anggaran</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalBudget)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Sudah digunakan</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalBudgetSpent)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Sisa anggaran</div><strong style={{ display: "block", marginTop: 5, color: totalBudget - totalBudgetSpent < 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(totalBudget - totalBudgetSpent)}</strong></div>
+        <div className="budget-summary-grid finance-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+          <FinanceStatCard label="Total anggaran" value={formatIDR(totalBudget)} />
+          <FinanceStatCard label="Sudah digunakan" value={formatIDR(totalBudgetSpent)} />
+          <FinanceStatCard label="Sisa anggaran" value={formatIDR(totalBudget - totalBudgetSpent)} tone={totalBudget - totalBudgetSpent < 0 ? "default" : "positive"} />
         </div>
         <form className="budget-entry-form" onSubmit={saveBudget} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 16 }}>
           <select required aria-label="Kategori anggaran" value={budgetCategory} onChange={e => setBudgetCategory(e.target.value)} style={field}><option value="">Pilih kategori pengeluaran</option>{categories.filter(item => item.type === "expense").map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
