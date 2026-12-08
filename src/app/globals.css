@@ -782,3 +782,48 @@ button:focus-visible, a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .support-grid > a, .support-grid > button { transition: none !important; }
 }
+
+
+/* Detail polish across the main finance workflows */
+.hero-balance::before { z-index: 0; }
+.hero-balance::after { z-index: 2; }
+.hero-balance > * { position: relative; z-index: 1; }
+main .section-card:not(.hero-balance) {
+  border-radius: 20px !important;
+}
+.transactions-page .transaction-list { display: grid; gap: 2px; }
+.transactions-page .transaction-row {
+  margin: 0 -5px;
+  padding: 13px 10px !important;
+  border-top: 0 !important;
+  border-bottom: 1px solid var(--line);
+  border-radius: 12px;
+  transition: background-color 150ms ease;
+}
+.transactions-page .transaction-row:hover {
+  background: color-mix(in srgb, var(--iris) 4%, var(--panel));
+}
+.budget-page .budget-list > div,
+.savings-page article {
+  border-radius: 15px !important;
+  background: var(--surface-subtle);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.budget-page .budget-list > div:hover,
+.savings-page article:hover {
+  border-color: var(--border-hover) !important;
+}
+.budget-page .budget-list > div > div:nth-child(2),
+.savings-page article > div[style*="height: 10px"] {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+.monthly-digest {
+  border-radius: 16px !important;
+  background: color-mix(in srgb, var(--iris) 4%, var(--panel)) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .transactions-page .transaction-row,
+  .budget-page .budget-list > div,
+  .savings-page article { transition: none !important; }
+}
