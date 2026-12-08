@@ -19,6 +19,26 @@ type SavingsGoal = { id: string; user_id: string; title: string; target_amount: 
 type GoalContribution = { id: string; goal_id: string; user_id: string; amount: number; contribution_date: string; note: string | null };
 type RecurringSchedule = { id: string; user_id: string; title: string; type: TransactionType; amount: number; category_id: string | null; description: string | null; frequency: "daily" | "weekly" | "monthly"; next_run_date: string; schedule_day: number; is_active: boolean };
 type Debt = { id: string; user_id: string; creditor: string; debt_type: "credit_card" | "personal_loan" | "mortgage" | "vehicle" | "paylater" | "other"; principal_amount: number; outstanding_amount: number; monthly_payment: number; interest_rate: number; due_date: string | null; status: "active" | "paid"; notes: string | null };
+type FinanceDataCache = {
+  userId: string;
+  cachedAt: number;
+  opening: number;
+  userName: string;
+  transactions: Transaction[];
+  categories: Category[];
+  budgets: Budget[];
+  savingsGoals: SavingsGoal[];
+  goalContributions: GoalContribution[];
+  recurringSchedules: RecurringSchedule[];
+  debts: Debt[];
+};
+
+// Module memory only: never persisted to disk or shared between authenticated users.
+let financeDataCache: FinanceDataCache | null = null;
+const FINANCE_CACHE_TTL_MS = 45_000;
+function clearFinanceDataCache() {
+  financeDataCache = null;
+}
 const todayLocal = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -100,15 +120,36 @@ export default function FinTrackApp() {
   const [message, setMessage] = useState("Memuat data keuangan…");
   const [error, setError] = useState("");
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ force = false }: { force?: boolean } = {}) => {
     setLoading(true);
     setError("");
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) {
+      clearFinanceDataCache();
       setError("Sesi login tidak ditemukan. Silakan masuk kembali.");
       setLoading(false);
       return;
     }
+
+    // Verify the authenticated user before consulting the in-memory snapshot.
+    const cached = financeDataCache;
+    if (!force && cached?.userId === auth.user.id && Date.now() - cached.cachedAt < FINANCE_CACHE_TTL_MS) {
+      setOpening(cached.opening);
+      setOpeningInput(String(cached.opening));
+      setUserName(cached.userName);
+      setTransactions(cached.transactions);
+      setCategories(cached.categories);
+      setBudgets(cached.budgets);
+      setSavingsGoals(cached.savingsGoals);
+      setGoalContributions(cached.goalContributions);
+      setRecurringSchedules(cached.recurringSchedules);
+      setDebts(cached.debts);
+      setMessage("Data dimuat cepat dari sesi aktif.");
+      setLoading(false);
+      return;
+    }
+    if (cached && cached.userId !== auth.user.id) clearFinanceDataCache();
+
     const [profileResult, transactionResult, categoryResult, budgetResult, goalsResult, contributionsResult, recurringResult, debtResult] = await Promise.all([
       supabase.from("profiles").select("full_name,opening_balance").eq("id", auth.user.id).maybeSingle(),
       supabase.from("transactions").select("*").order("transaction_date", { ascending: false }).order("created_at", { ascending: false }).limit(500),
@@ -122,17 +163,30 @@ export default function FinTrackApp() {
     if (profileResult.error || transactionResult.error || categoryResult.error || budgetResult.error || goalsResult.error || contributionsResult.error || recurringResult.error || debtResult.error) {
       setError([profileResult.error?.message, transactionResult.error?.message, categoryResult.error?.message, budgetResult.error?.message, goalsResult.error?.message, contributionsResult.error?.message, recurringResult.error?.message, debtResult.error?.message].filter(Boolean).join(" · ") || "Gagal memuat data.");
     } else {
-      const balance = Number(profileResult.data?.opening_balance ?? 0);
-      setOpening(balance);
-      setOpeningInput(String(balance));
-      setUserName(profileResult.data?.full_name ?? auth.user.email ?? "");
-      setTransactions((transactionResult.data ?? []) as Transaction[]);
-      setCategories((categoryResult.data ?? []) as Category[]);
-      setBudgets((budgetResult.data ?? []) as Budget[]);
-      setSavingsGoals((goalsResult.data ?? []) as SavingsGoal[]);
-      setGoalContributions((contributionsResult.data ?? []) as GoalContribution[]);
-      setRecurringSchedules((recurringResult.data ?? []) as RecurringSchedule[]);
-      setDebts((debtResult.data ?? []) as Debt[]);
+      const snapshot: FinanceDataCache = {
+        userId: auth.user.id,
+        cachedAt: Date.now(),
+        opening: Number(profileResult.data?.opening_balance ?? 0),
+        userName: profileResult.data?.full_name ?? auth.user.email ?? "",
+        transactions: (transactionResult.data ?? []) as Transaction[],
+        categories: (categoryResult.data ?? []) as Category[],
+        budgets: (budgetResult.data ?? []) as Budget[],
+        savingsGoals: (goalsResult.data ?? []) as SavingsGoal[],
+        goalContributions: (contributionsResult.data ?? []) as GoalContribution[],
+        recurringSchedules: (recurringResult.data ?? []) as RecurringSchedule[],
+        debts: (debtResult.data ?? []) as Debt[],
+      };
+      financeDataCache = snapshot;
+      setOpening(snapshot.opening);
+      setOpeningInput(String(snapshot.opening));
+      setUserName(snapshot.userName);
+      setTransactions(snapshot.transactions);
+      setCategories(snapshot.categories);
+      setBudgets(snapshot.budgets);
+      setSavingsGoals(snapshot.savingsGoals);
+      setGoalContributions(snapshot.goalContributions);
+      setRecurringSchedules(snapshot.recurringSchedules);
+      setDebts(snapshot.debts);
       setMessage("Data keuangan berhasil diperbarui.");
     }
     setLoading(false);
@@ -301,20 +355,22 @@ export default function FinTrackApp() {
     e.preventDefault();
     const amount = Number(budgetAmount);
     if (!budgetCategory || !Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) { setError("Pilih kategori dan masukkan anggaran yang valid."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
     const { data, error } = await supabase.from("budgets").upsert({ user_id: auth.user.id, category_id: budgetCategory, month: selectedBudgetDate, amount }, { onConflict: "user_id,category_id,month" }).select("id,user_id,category_id,month,amount").single();
     if (error) setError(error.message);
     else { setBudgets(current => [...current.filter(item => !(item.category_id === budgetCategory && item.month === selectedBudgetDate)), data as Budget]); setBudgetAmount(""); setMessage("Anggaran berhasil disimpan."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function deleteBudget(id: string) {
     if (!window.confirm("Hapus anggaran kategori ini?")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { error } = await supabase.from("budgets").delete().eq("id", id);
     if (error) setError(error.message);
     else { setBudgets(current => current.filter(item => item.id !== id)); setMessage("Anggaran berhasil dihapus."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
 
@@ -324,12 +380,13 @@ export default function FinTrackApp() {
     if (!debtCreditor.trim() || debtCreditor.trim().length > 100 || !Number.isFinite(principal) || principal <= 0 || !Number.isFinite(outstanding) || outstanding < 0 || outstanding > principal || !Number.isFinite(payment) || payment < 0 || !Number.isFinite(rate) || rate < 0 || rate > 100) {
       setError("Periksa kembali data utang. Sisa utang tidak boleh melebihi pokok awal."); return;
     }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
     const { data, error } = await supabase.from("debts").insert({ user_id: auth.user.id, creditor: debtCreditor.trim(), debt_type: debtType, principal_amount: principal, outstanding_amount: outstanding, monthly_payment: payment, interest_rate: rate, due_date: debtDueDate || null, notes: debtNotes.trim() || null, status: outstanding === 0 ? "paid" : "active" }).select("id,user_id,creditor,debt_type,principal_amount,outstanding_amount,monthly_payment,interest_rate,due_date,status,notes").single();
     if (error) setError(error.message);
     else { setDebts(current => [data as Debt, ...current]); setDebtCreditor(""); setDebtPrincipal(""); setDebtOutstanding(""); setDebtPayment(""); setDebtRate("0"); setDebtDueDate(""); setDebtNotes(""); setMessage("Utang berhasil dicatat."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function updateDebtBalance(debt: Debt) {
@@ -337,18 +394,20 @@ export default function FinTrackApp() {
     if (raw === null) return;
     const amount = Number(raw);
     if (!Number.isFinite(amount) || amount < 0 || amount > Number(debt.principal_amount)) { setError("Nominal sisa utang tidak valid."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data, error } = await supabase.from("debts").update({ outstanding_amount: amount, status: amount === 0 ? "paid" : "active", updated_at: new Date().toISOString() }).eq("id", debt.id).select("id,user_id,creditor,debt_type,principal_amount,outstanding_amount,monthly_payment,interest_rate,due_date,status,notes").single();
     if (error) setError(error.message);
     else { setDebts(current => current.map(item => item.id === debt.id ? data as Debt : item)); setMessage("Sisa utang berhasil diperbarui."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function deleteDebt(debt: Debt) {
     if (!window.confirm("Hapus catatan utang " + debt.creditor + "?")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { error } = await supabase.from("debts").delete().eq("id", debt.id);
     if (error) setError(error.message);
     else { setDebts(current => current.filter(item => item.id !== debt.id)); setMessage("Catatan utang dihapus."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
 
@@ -357,31 +416,34 @@ export default function FinTrackApp() {
     const target = Number(goalTarget);
     const title = goalTitle.trim();
     if (!title || title.length > 100 || !Number.isFinite(target) || target <= 0 || target > 9999999999999999) { setError("Masukkan nama target dan nominal yang valid."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
     const { data, error } = await supabase.from("savings_goals").insert({ user_id: auth.user.id, title, target_amount: target, target_date: goalDate || null }).select("id,user_id,title,target_amount,target_date,created_at").single();
     if (error) setError(error.message);
     else { setSavingsGoals(current => [data as SavingsGoal, ...current]); setGoalTitle(""); setGoalTarget(""); setGoalDate(""); setMessage("Target tabungan berhasil dibuat."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function addGoalContribution(goalId: string) {
     const amount = Number(contributionInputs[goalId] ?? "");
     if (!Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) { setError("Nominal setoran harus lebih besar dari nol."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
     const { data, error } = await supabase.from("savings_goal_contributions").insert({ user_id: auth.user.id, goal_id: goalId, amount, contribution_date: todayLocal() }).select("id,goal_id,user_id,amount,contribution_date,note").single();
     if (error) setError(error.message);
     else { setGoalContributions(current => [data as GoalContribution, ...current]); setContributionInputs(current => ({ ...current, [goalId]: "" })); setMessage("Setoran tabungan berhasil dicatat."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function deleteSavingsGoal(goalId: string) {
     if (!window.confirm("Hapus target ini beserta riwayat setorannya?")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { error } = await supabase.from("savings_goals").delete().eq("id", goalId);
     if (error) setError(error.message);
     else { setSavingsGoals(current => current.filter(goal => goal.id !== goalId)); setGoalContributions(current => current.filter(item => item.goal_id !== goalId)); setMessage("Target tabungan berhasil dihapus."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function createRecurringSchedule(e: FormEvent<HTMLFormElement>) {
@@ -390,7 +452,7 @@ export default function FinTrackApp() {
     const title = recurringTitle.trim();
     if (!title || title.length > 100 || !Number.isFinite(amount) || amount <= 0 || amount > 9999999999999999) { setError("Isi nama jadwal dan nominal yang valid."); return; }
     if (recurringDate < todayLocal()) { setError("Tanggal mulai tidak boleh sebelum hari ini."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
     const { data, error } = await supabase.from("recurring_transactions").insert({
@@ -405,32 +467,35 @@ export default function FinTrackApp() {
       setRecurringTitle(""); setRecurringAmount(""); setRecurringDescription(""); setRecurringCategory("");
       setMessage("Jadwal transaksi rutin berhasil dibuat.");
     }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function toggleRecurringSchedule(schedule: RecurringSchedule) {
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data, error } = await supabase.from("recurring_transactions").update({ is_active: !schedule.is_active, updated_at: new Date().toISOString() }).eq("id", schedule.id).select("id,user_id,title,type,amount,category_id,description,frequency,next_run_date,schedule_day,is_active").single();
     if (error) setError(error.message);
     else setRecurringSchedules(current => current.map(item => item.id === schedule.id ? data as RecurringSchedule : item));
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function deleteRecurringSchedule(scheduleId: string) {
     if (!window.confirm("Hapus jadwal transaksi rutin ini? Transaksi yang sudah dibuat tidak akan dihapus.")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { error } = await supabase.from("recurring_transactions").delete().eq("id", scheduleId);
     if (error) setError(error.message);
     else { setRecurringSchedules(current => current.filter(item => item.id !== scheduleId)); setMessage("Jadwal rutin dihapus. Transaksi yang sudah tercatat tetap tersimpan."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function processRecurringSchedule(schedule: RecurringSchedule) {
     if (!window.confirm("Proses transaksi yang sudah jatuh tempo untuk jadwal " + schedule.title + "? Maksimal 12 periode tertunggak akan diproses.")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data, error } = await supabase.rpc("process_due_recurring_transaction", { p_recurring_id: schedule.id });
     if (error) setError(error.message);
     else {
       const count = Number(data ?? 0);
       setMessage(count ? count + " transaksi rutin berhasil dibuat." : "Belum ada transaksi yang jatuh tempo.");
-      await loadData();
+      await loadData({ force: true });
     }
     setBusy(false);
   }
@@ -477,7 +542,7 @@ export default function FinTrackApp() {
       setError("Deskripsi maksimal 240 karakter.");
       return;
     }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir. Silakan masuk kembali."); setBusy(false); return; }
     const payload = {
@@ -501,50 +566,55 @@ export default function FinTrackApp() {
       setShowForm(false); setEditingId(null); setDraft(emptyDraft());
       setMessage(editingId ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
     }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function deleteTransaction(tx: Transaction) {
     if (!window.confirm("Hapus transaksi ini? Tindakan ini tidak dapat dibatalkan.")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { error } = await supabase.from("transactions").delete().eq("id", tx.id);
     if (error) setError(error.message || "Transaksi gagal dihapus.");
     else { setTransactions(current => current.filter(item => item.id !== tx.id)); setMessage("Transaksi berhasil dihapus."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function addCategory(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const name = newCategory.trim();
     if (!name || name.length > 60) { setError("Nama kategori harus 1–60 karakter."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir."); setBusy(false); return; }
     const { data, error } = await supabase.from("categories").insert({ user_id: auth.user.id, name, type: newCategoryType }).select("id,user_id,name,type,icon").single();
     if (error) setError(error.message.includes("duplicate") ? "Kategori dengan nama tersebut sudah ada." : error.message);
     else { setCategories(current => [...current, data as Category].sort((a,b) => a.name.localeCompare(b.name))); setNewCategory(""); setMessage("Kategori berhasil ditambahkan."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function deleteCategory(category: Category) {
     if (!category.user_id) return;
     if (!window.confirm("Hapus kategori ini? Transaksi lama akan tetap tersimpan tanpa kategori.")) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { error } = await supabase.from("categories").delete().eq("id", category.id);
     if (error) setError(error.message);
     else { setCategories(current => current.filter(c => c.id !== category.id)); setTransactions(current => current.map(t => t.category_id === category.id ? { ...t, category_id: null } : t)); setMessage("Kategori berhasil dihapus."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
   async function saveOpeningBalance(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const value = Number(openingInput);
     if (!Number.isFinite(value) || value < 0 || value > 9999999999999999) { setError("Saldo awal harus nol atau lebih."); return; }
-    setBusy(true); setError("");
+    setBusy(true); setError(""); clearFinanceDataCache();
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError("Sesi login berakhir."); setBusy(false); return; }
     const { error } = await supabase.from("profiles").update({ opening_balance: value }).eq("id", auth.user.id);
     if (error) setError(error.message);
     else { setOpening(value); setShowBalance(false); setMessage("Saldo awal berhasil diperbarui."); }
+    clearFinanceDataCache();
     setBusy(false);
   }
-  async function signOut() { await supabase.auth.signOut(); window.location.href = "/login"; }
+  async function signOut() { clearFinanceDataCache(); await supabase.auth.signOut(); window.location.href = "/login"; }
 
   const field: React.CSSProperties = { width: "100%", padding: 11, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)", minWidth: 0 };
   const button: React.CSSProperties = { border: "1px solid var(--line)", borderRadius: 9, padding: "9px 11px", background: "var(--panel)", color: "var(--text)", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 7 };
@@ -558,7 +628,7 @@ export default function FinTrackApp() {
           <div className="brand-copy"><strong style={{ fontSize: 22 }}>FinTrack</strong><div className="brand-greeting muted" title={userName ? `Halo, ${userName} · Keuangan lebih terarah.` : "Keuangan lebih terarah."}>Halo, {userName || "teman"} · Keuangan lebih terarah.</div></div>
         </div>
         <div className="header-actions" style={{ display: "flex", gap: 7 }}>
-          <button aria-label="Muat ulang data" onClick={() => void loadData()} style={button}><RefreshCw size={17}/></button>
+          <button aria-label="Muat ulang data" onClick={() => void loadData({ force: true })} style={button}><RefreshCw size={17}/></button>
           <button aria-label={privacyMode ? "Tampilkan nominal" : "Samarkan nominal"} aria-pressed={privacyMode} onClick={() => setPrivacyMode(value => !value)} style={button}>{privacyMode ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
           <button aria-label="Kelola kategori" onClick={() => setShowCategories(true)} style={button}><Tags size={17}/><span className="hide-mobile">Kategori</span></button>
           <button aria-label="Saldo awal" onClick={() => setShowBalance(true)} style={button}><Settings2 size={17}/></button>
