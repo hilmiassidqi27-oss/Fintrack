@@ -216,8 +216,13 @@ export default function Home() {
     (debtToIncome === null ? 15 : Math.max(0, 20 - Math.min(20, debtToIncome)) / 20 * 20) +
     (forecastAverageNet >= 0 ? 15 : 0)
   )) : null;
+  const previousMonthKey = completedMonthHistory[2]?.key ?? "___";
   const spendingPattern = [...new Set(transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(monthKey)).map(tx => categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"))]
-    .map(name => ({ name, current: transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(monthKey) && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === name).reduce((sum, tx) => sum + Number(tx.amount), 0), previous: transactions.filter(tx => tx.type === "expense" && tx.type === "expense" && tx.transaction_date.startsWith(completedMonthHistory[2]?.key ?? "___") && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === name).reduce((sum, tx) => sum + Number(tx.amount), 0) }))
+    .map(name => {
+      const current = transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(monthKey) && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === name).reduce((sum, tx) => sum + Number(tx.amount), 0);
+      const previous = transactions.filter(tx => tx.type === "expense" && tx.transaction_date.startsWith(previousMonthKey) && (categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori") === name).reduce((sum, tx) => sum + Number(tx.amount), 0);
+      return { name, current, previous, change: previous > 0 ? ((current - previous) / previous) * 100 : null };
+    })
     .sort((a,b) => b.current-a.current).slice(0,4);
   const allocation = [
     { name: "Kebutuhan", percent: 50, amount: forecastAverageIncome * 0.5 },
@@ -660,7 +665,7 @@ export default function Home() {
 
       <section id="insights" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}>
-          <h2 style={{ margin: 0, fontSize: 19 }}>Smart Financial Insights</h2>
+          <h2 style={{ margin: 0, fontSize: 19 }}>Insight Keuangan Cerdas</h2>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Ringkasan otomatis dan proyeksi sederhana berdasarkan transaksi bulan berjalan.</p>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 15 }}>
@@ -691,7 +696,7 @@ export default function Home() {
           </div>
         </div>
         <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
-          <strong style={{ fontSize: 14 }}>Insight & rekomendasi</strong>
+          <strong style={{ fontSize: 14 }}>Ringkasan & rekomendasi</strong>
           <div style={{ display: "grid", gap: 9, marginTop: 10, fontSize: 13 }}>
             {monthIncome === 0 && monthExpense === 0 && <p className="muted" style={{ margin: 0 }}>Belum ada transaksi bulan ini. Mulai catat pemasukan dan pengeluaran agar FinTrack dapat menyusun insight.</p>}
             {monthIncome > 0 && smartInsights.savingsRate !== null && <p style={{ margin: 0 }}>{smartInsights.savingsRate >= 20 ? "Bagus! Tingkat tabunganmu sudah mencapai minimal 20% dari pemasukan." : smartInsights.savingsRate >= 0 ? "Coba tingkatkan porsi tabungan secara bertahap; saat ini masih di bawah 20% pemasukan." : "Pengeluaran sudah melebihi pemasukan bulan ini. Tinjau kembali pengeluaran non-esensial."}</p>}
@@ -718,8 +723,12 @@ export default function Home() {
           <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>{emergencyFundTarget > 0 ? emergencyFundProgress.toFixed(1) + "% dari target · Kekurangan " + formatIDR(Math.max(0, emergencyFundTarget - Math.max(0,balance))) : "Catat pengeluaran historis untuk menghitung target dana darurat."}</div>
         </div>
         <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13, marginBottom: 13 }}>
-          <strong style={{ fontSize: 14 }}>Spending Pattern</strong>
-          {spendingPattern.length ? spendingPattern.map(item => <div key={item.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "7px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}><span>{item.name}</span><strong>{formatIDR(item.current)}</strong></div>) : <p className="muted" style={{ fontSize: 12 }}>Belum ada pengeluaran bulan ini.</p>}
+          <strong style={{ fontSize: 14 }}>Pola Pengeluaran per Kategori</strong>
+          <p className="muted" style={{ fontSize: 12, margin: "4px 0 8px" }}>Dibandingkan dengan bulan kalender sebelumnya.</p>
+          {spendingPattern.length ? spendingPattern.map(item => <div key={item.name} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "9px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
+            <div style={{ minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{item.name}</strong><span className="muted" style={{ fontSize: 11 }}>{item.change === null ? (item.previous === 0 ? "Belum ada pengeluaran bulan lalu" : "Belum ada pembanding") : `${item.change > 0 ? "+" : ""}${item.change.toFixed(1)}% dibanding bulan lalu`}</span></div>
+            <div style={{ textAlign: "right", flexShrink: 0 }}><strong>{formatIDR(item.current)}</strong>{item.previous > 0 && <span className="muted" style={{ display: "block", fontSize: 10 }}>Sebelumnya {formatIDR(item.previous)}</span>}</div>
+          </div>) : <p className="muted" style={{ fontSize: 12 }}>Belum ada pengeluaran bulan ini.</p>}
         </div>
         <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
           <strong style={{ fontSize: 14 }}>Debt & Installment Tracker</strong>
