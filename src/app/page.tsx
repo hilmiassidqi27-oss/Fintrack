@@ -594,7 +594,7 @@ export default function Home() {
         </div>
         <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 10 }}>Periode: {reportLabel} · {reportTransactions.length} transaksi</div>
         <div className="monthly-digest" style={{ border: "1px solid var(--line)", borderRadius: 14, padding: 14, marginBottom: 15, background: "var(--surface-subtle)" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><Sparkles size={16}/><strong style={{ fontSize: 14 }}>Ringkasan keuangan {reportLabel}</strong></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><TrendingUp size={16}/><strong style={{ fontSize: 14 }}>Ringkasan keuangan {reportLabel}</strong></div>
           <p style={{ fontSize: 13, lineHeight: 1.6, margin: 0 }}>
             {reportTransactions.length === 0
               ? "Belum ada transaksi pada periode ini. Catat pemasukan dan pengeluaran untuk membuat ringkasan keuangan."
