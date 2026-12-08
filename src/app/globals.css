@@ -648,3 +648,39 @@ html { scroll-behavior: auto; }
   transform: none !important;
   filter: none !important;
 }
+
+
+/* Immediate visual feedback for App Router segment transitions */
+.workspace-loading {
+  max-width: 1160px;
+  min-height: 68vh;
+  margin: 0 auto;
+  padding: 26px 18px 80px;
+  color: var(--text);
+}
+.workspace-loading-top,
+.workspace-loading-nav { display: flex; gap: 10px; }
+.workspace-loading-top { align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.workspace-loading-nav { margin: 0 auto 28px; justify-content: center; }
+.workspace-loading-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+.workspace-skeleton {
+  border-radius: 12px;
+  background: linear-gradient(100deg,var(--line) 20%,color-mix(in srgb,var(--panel) 70%,var(--line)) 40%,var(--line) 60%);
+  background-size: 220% 100%;
+  animation: workspace-shimmer 1.2s ease-in-out infinite;
+}
+.workspace-skeleton-title { width: 190px; height: 24px; }
+.workspace-skeleton-action { width: 100px; height: 36px; border-radius: 999px; }
+.workspace-skeleton-nav { width: 92px; height: 34px; border-radius: 999px; }
+.workspace-skeleton-heading { width: min(35%,260px); height: 17px; margin-bottom: 12px; }
+.workspace-skeleton-stat { height: 82px; }
+.workspace-skeleton-panel { height: 240px; margin-top: 14px; }
+@keyframes workspace-shimmer { to { background-position-x: -220%; } }
+@media(max-width:600px) {
+  .workspace-loading { padding: 18px 14px 56px; }
+  .workspace-loading-nav { justify-content: flex-start; overflow: hidden; }
+  .workspace-skeleton-nav { flex: 0 0 72px; }
+  .workspace-loading-stats { gap: 7px; }
+  .workspace-skeleton-stat { height: 72px; }
+}
+@media(prefers-reduced-motion: reduce) { .workspace-skeleton { animation: none; } }

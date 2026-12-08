@@ -12,6 +12,7 @@ export default function SmoothExperience({ children }: { children: React.ReactNo
   const pathname = usePathname();
   const reduceMotion = useReducedMotion();
 
+  // Keep one Lenis instance for the lifetime of the shared root layout.
   useEffect(() => {
     if (reduceMotion) return;
     gsap.registerPlugin(ScrollTrigger);
@@ -22,38 +23,41 @@ export default function SmoothExperience({ children }: { children: React.ReactNo
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
 
-    const context = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>(".dashboard-quick-actions, .support-hub, .recent-transactions").forEach((element) => {
-        gsap.fromTo(element,
-          { autoAlpha: 0, y: 18 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.65,
-            ease: "power2.out",
-            clearProps: "transform",
-            scrollTrigger: { trigger: element, start: "top 88%", once: true }
-          }
-        );
-      });
-    });
-
     return () => {
-      context.revert();
       gsap.ticker.remove(tick);
       lenis.off("scroll", onScroll);
       lenis.destroy();
       ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
+  }, [reduceMotion]);
+
+  // Recreate only dashboard-specific ScrollTriggers when the route changes.
+  useEffect(() => {
+    if (reduceMotion) return;
+    const context = gsap.context(() => {
+      gsap.utils.toArray<HTMLElement>(".dashboard-quick-actions, .support-hub, .recent-transactions").forEach((element) => {
+        gsap.fromTo(element,
+          { autoAlpha: 0, y: 12 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.45,
+            ease: "power2.out",
+            clearProps: "transform",
+            scrollTrigger: { trigger: element, start: "top 92%", once: true }
+          }
+        );
+      });
+    });
+    return () => context.revert();
   }, [pathname, reduceMotion]);
 
   return (
     <motion.div
-      key={pathname}
       className="app-motion-shell"
-      initial={reduceMotion ? false : { opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: "easeOut" }}
+      transition={{ duration: 0.12, ease: "easeOut" }}
     >
       {children}
     </motion.div>

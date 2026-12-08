@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import type { FormEvent, ReactNode } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
@@ -567,15 +568,15 @@ export default function FinTrackApp() {
       </header>
 
       <nav className="fintrack-dock" aria-label="Navigasi utama">
-        <a className={isDashboard ? "active" : ""} href="/"><LayoutDashboard size={16}/><span>Dashboard</span></a>
-        <a className={routeKey === "transactions" ? "active" : ""} href="/transactions"><Receipt size={16}/><span>Transaksi</span></a>
-        <a className={routeKey === "budgets" ? "active" : ""} href="/budgets"><ChartNoAxesCombined size={16}/><span>Anggaran</span></a>
-        <a className={routeKey === "savings" ? "active" : ""} href="/savings"><PiggyBank size={16}/><span>Tabungan</span></a>
-        <a className={routeKey === "reports" ? "active" : ""} href="/reports"><CalendarClock size={16}/><span>Laporan</span></a>
+        <Link className={isDashboard ? "active" : ""} href="/"><LayoutDashboard size={16}/><span>Dashboard</span></Link>
+        <Link className={routeKey === "transactions" ? "active" : ""} href="/transactions"><Receipt size={16}/><span>Transaksi</span></Link>
+        <Link className={routeKey === "budgets" ? "active" : ""} href="/budgets"><ChartNoAxesCombined size={16}/><span>Anggaran</span></Link>
+        <Link className={routeKey === "savings" ? "active" : ""} href="/savings"><PiggyBank size={16}/><span>Tabungan</span></Link>
+        <Link className={routeKey === "reports" ? "active" : ""} href="/reports"><CalendarClock size={16}/><span>Laporan</span></Link>
       </nav>
 
       {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--red) 12%, var(--panel))", border: "1px solid var(--red)", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 }}>{error}<button onClick={() => setError("")} aria-label="Tutup" style={{ float: "right", border: 0, background: "transparent", color: "inherit", cursor: "pointer" }}><X size={16}/></button></div>}
-      {!isDashboard && <div className="route-heading reveal-on-scroll"><div><span className="eyebrow">FINTRACK / {routeKey.toUpperCase()}</span><h1>{({analytics:"Analitik Keuangan",transactions:"Transaksi",budgets:"Anggaran",savings:"Target & Tabungan",reports:"Laporan Keuangan",recurring:"Transaksi Rutin",insights:"Insight Keuangan",debts:"Utang & Kesehatan Finansial",planning:"Perencanaan Keuangan"}[routeKey] ?? "Keuangan")}</h1><p className="muted">Kelola bagian ini dengan fokus, semua data tetap tersinkron dengan akunmu.</p></div><a href="/" className="back-dashboard">← Dashboard</a></div>}
+      {!isDashboard && <div className="route-heading reveal-on-scroll"><div><span className="eyebrow">FINTRACK / {routeKey.toUpperCase()}</span><h1>{({analytics:"Analitik Keuangan",transactions:"Transaksi",budgets:"Anggaran",savings:"Target & Tabungan",reports:"Laporan Keuangan",recurring:"Transaksi Rutin",insights:"Insight Keuangan",debts:"Utang & Kesehatan Finansial",planning:"Perencanaan Keuangan"}[routeKey] ?? "Keuangan")}</h1><p className="muted">Kelola bagian ini dengan fokus, semua data tetap tersinkron dengan akunmu.</p></div><Link href="/" className="back-dashboard">← Dashboard</Link></div>}
       {isDashboard && (
 <section id="overview" className="panel hero-balance" style={{ padding: "22px 24px", marginBottom: 16, background: "var(--panel)" }}>
         <div className="muted" style={{ fontSize: 12, letterSpacing: 1, fontWeight: 700 }}>TOTAL SALDO</div>
@@ -599,18 +600,18 @@ export default function FinTrackApp() {
         <section className="support-hub reveal-on-scroll">
           <div className="support-heading"><div><span className="eyebrow">RUANG KERJA</span><h2>Fitur pendukung</h2><p className="muted">Buka alat keuangan sesuai kebutuhanmu.</p></div><span className="support-count">08 TOOLS</span></div>
           <div className="support-grid">
-            <a href="/recurring"><span className="support-icon"><RefreshCw size={17}/></span><span><strong>Transaksi rutin</strong><small>Jadwal berulang</small></span><span className="support-arrow">↗</span></a>
-            <a href="/insights"><span className="support-icon"><TrendingUp size={17}/></span><span><strong>Insight cerdas</strong><small>Pola & rekomendasi</small></span><span className="support-arrow">↗</span></a>
-            <a href="/planning"><span className="support-icon"><CalendarDays size={17}/></span><span><strong>Perencanaan</strong><small>Forecast & tabungan</small></span><span className="support-arrow">↗</span></a>
-            <a href="/debts"><span className="support-icon"><Wallet size={17}/></span><span><strong>Utang & kesehatan</strong><small>Financial health</small></span><span className="support-arrow">↗</span></a>
-            <a href="/analytics"><span className="support-icon"><ChartNoAxesCombined size={17}/></span><span><strong>Analitik</strong><small>Grafik keuangan</small></span><span className="support-arrow">↗</span></a>
+            <Link href="/recurring"><span className="support-icon"><RefreshCw size={17}/></span><span><strong>Transaksi rutin</strong><small>Jadwal berulang</small></span><span className="support-arrow">↗</span></Link>
+            <Link href="/insights"><span className="support-icon"><TrendingUp size={17}/></span><span><strong>Insight cerdas</strong><small>Pola & rekomendasi</small></span><span className="support-arrow">↗</span></Link>
+            <Link href="/planning"><span className="support-icon"><CalendarDays size={17}/></span><span><strong>Perencanaan</strong><small>Forecast & tabungan</small></span><span className="support-arrow">↗</span></Link>
+            <Link href="/debts"><span className="support-icon"><Wallet size={17}/></span><span><strong>Utang & kesehatan</strong><small>Financial health</small></span><span className="support-arrow">↗</span></Link>
+            <Link href="/analytics"><span className="support-icon"><ChartNoAxesCombined size={17}/></span><span><strong>Analitik</strong><small>Grafik keuangan</small></span><span className="support-arrow">↗</span></Link>
             <button type="button" onClick={() => setShowCategories(true)}><span className="support-icon"><Tags size={17}/></span><span><strong>Kategori</strong><small>Atur kategori transaksi</small></span><span className="support-arrow">↗</span></button>
             <button type="button" onClick={() => setShowBalance(true)}><span className="support-icon"><Settings2 size={17}/></span><span><strong>Saldo awal</strong><small>Atur saldo pembuka</small></span><span className="support-arrow">↗</span></button>
-            <a href="/reports"><span className="support-icon"><Download size={17}/></span><span><strong>Ekspor data</strong><small>CSV & PDF</small></span><span className="support-arrow">↗</span></a>
+            <Link href="/reports"><span className="support-icon"><Download size={17}/></span><span><strong>Ekspor data</strong><small>CSV & PDF</small></span><span className="support-arrow">↗</span></Link>
           </div>
         </section>
         <section className="panel recent-transactions reveal-on-scroll">
-          <div className="recent-heading"><div><span className="eyebrow">AKTIVITAS TERBARU</span><h2>Transaksi terakhir</h2></div><a href="/transactions">Lihat semua <span>↗</span></a></div>
+          <div className="recent-heading"><div><span className="eyebrow">AKTIVITAS TERBARU</span><h2>Transaksi terakhir</h2></div><Link href="/transactions">Lihat semua <span>↗</span></Link></div>
           {transactions.slice(0,5).length ? transactions.slice(0,5).map(tx => <div className="recent-row" key={tx.id}><div><strong>{tx.description || (tx.type === "income" ? "Pemasukan" : "Pengeluaran")}</strong><small>{tx.transaction_date} · {categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"}</small></div><strong className={tx.type === "income" ? "income-text" : "expense-text"}>{tx.type === "income" ? "+" : "−"} {formatIDR(Number(tx.amount))}</strong></div>) : <p className="muted">Belum ada transaksi. Catat transaksi pertamamu di atas.</p>}
         </section>
       </>}
