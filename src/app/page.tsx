@@ -593,6 +593,20 @@ export default function Home() {
           </div>
         </div>
         <div style={{ fontSize: 13, fontWeight: 650, marginBottom: 10 }}>Periode: {reportLabel} · {reportTransactions.length} transaksi</div>
+        <div className="monthly-digest" style={{ border: "1px solid var(--line)", borderRadius: 14, padding: 14, marginBottom: 15, background: "var(--surface-subtle)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}><Sparkles size={16}/><strong style={{ fontSize: 14 }}>Ringkasan keuangan {reportLabel}</strong></div>
+          <p style={{ fontSize: 13, lineHeight: 1.6, margin: 0 }}>
+            {reportTransactions.length === 0
+              ? "Belum ada transaksi pada periode ini. Catat pemasukan dan pengeluaran untuk membuat ringkasan keuangan."
+              : reportNet > 0
+                ? `Arus kas periode ini positif sebesar ${formatIDR(reportNet)} dari ${reportTransactions.length} transaksi. Pemasukan lebih besar daripada pengeluaran.`
+                : reportNet < 0
+                  ? `Arus kas periode ini negatif sebesar ${formatIDR(Math.abs(reportNet))}. Evaluasi pengeluaran dan periksa pos yang dapat disesuaikan.`
+                  : `Arus kas periode ini seimbang dari ${reportTransactions.length} transaksi. Pastikan kebutuhan dan target tabungan tetap terencana.`}
+            {reportIncome > 0 ? ` Rasio pengeluaran terhadap pemasukan ${(reportExpense / reportIncome * 100).toFixed(1)}%.` : reportExpense > 0 ? " Belum ada pemasukan tercatat sebagai pembanding." : ""}
+          </p>
+          <div className="muted" style={{ fontSize: 11, marginTop: 7 }}>Ringkasan otomatis berdasarkan transaksi periode terpilih; bukan nasihat keuangan.</div>
+        </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total pemasukan</div><strong style={{ display: "block", marginTop: 6, color: "var(--green)" }}>{formatIDR(reportIncome)}</strong></div>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total pengeluaran</div><strong style={{ display: "block", marginTop: 6, color: "var(--red)" }}>{formatIDR(reportExpense)}</strong></div>
@@ -638,7 +652,7 @@ export default function Home() {
       </section>
 
       <section id="goals" className="panel section-card" style={{ padding: 19, marginBottom: 16 }}>
-        <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Financial Goals & Savings Tracker</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Buat target tabungan dan catat setiap setoran untuk memantau progresnya.</p></div>
+        <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Target Keuangan & Tabungan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Buat target tabungan dan catat setiap setoran untuk memantau progresnya.</p></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total target</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalSavingsTargets)}</strong></div>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total terkumpul</div><strong style={{ display: "block", marginTop: 5, color: "var(--green)" }}>{formatIDR(totalSavedForGoals)}</strong></div>
@@ -772,6 +786,11 @@ export default function Home() {
               <div><span className="muted" style={{ fontSize: 12 }}>Akumulasi target {forecastMonths} bulan</span><strong style={{ display: "block", marginTop: 4, color: "var(--green)" }}>{formatIDR(plannedSavingTotal)}</strong></div>
             </div>
             <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>{savingPlanStatus}</p>
+          </div>
+          <div className="savings-capacity-note" style={{ border: "1px solid var(--line)", borderRadius: 12, padding: 12, marginBottom: 14 }}>
+            <strong style={{ fontSize: 13 }}>Kapasitas tabungan berdasarkan riwayat</strong>
+            <div style={{ fontSize: 20, fontWeight: 750, marginTop: 5, color: savingCapacity > 0 ? "var(--green)" : "var(--text)" }}>{formatIDR(savingCapacity)} <span className="muted" style={{ fontSize: 11, fontWeight: 400 }}>/ bulan</span></div>
+            <p className="muted" style={{ fontSize: 11, lineHeight: 1.5, margin: "5px 0 0" }}>{forecastHasHistory ? "Estimasi surplus rata-rata dari tiga bulan kalender sebelumnya. Gunakan sebagai titik awal dan sisakan ruang untuk kebutuhan tidak rutin." : "Belum cukup riwayat tiga bulan untuk memperkirakan kapasitas tabungan. Catat transaksi terlebih dahulu."}</p>
           </div>
           <div>
             <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>Panduan alokasi pemasukan (50/30/20)</h3>
