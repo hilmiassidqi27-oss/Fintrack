@@ -553,3 +553,31 @@ html { scroll-behavior: auto; }
     text-align: right;
   }
 }
+
+
+/* Keep small labels and form controls crisp in finance workspaces */
+.compact-finance-panel .muted,
+.compact-finance-panel input,
+.compact-finance-panel select,
+.compact-finance-panel textarea,
+.compact-finance-panel input::placeholder {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: auto !important;
+  -moz-osx-font-smoothing: auto !important;
+  text-shadow: none !important;
+}
+.compact-finance-panel .muted {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  font-weight: 500;
+}
+.compact-finance-panel input,
+.compact-finance-panel select,
+.compact-finance-panel textarea {
+  font-size: 13px !important;
+  line-height: 1.4;
+}
+.compact-finance-panel input::placeholder {
+  font-size: 13px !important;
+  opacity: 1;
+}
