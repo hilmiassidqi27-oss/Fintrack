@@ -833,3 +833,22 @@ main {
   background-image: radial-gradient(ellipse at 92% 0%, color-mix(in srgb, var(--iris) 5%, transparent) 0, transparent 34rem);
   background-repeat: no-repeat;
 }
+
+
+/* Fix: outrank the legacy first-panel rule so the balance hero keeps its dark surface. */
+main > div > section.panel.hero-balance:first-of-type {
+  color: #FFFFFF !important;
+  background:
+    radial-gradient(560px 230px at 100% 0%, rgba(109,99,232,.42), transparent 62%),
+    radial-gradient(340px 180px at 0% 100%, rgba(239,128,107,.12), transparent 65%),
+    #1B1A1F !important;
+  border-color: transparent !important;
+}
+main > div > section.panel.hero-balance:first-of-type > .muted {
+  color: rgba(255,255,255,.72) !important;
+}
+main > div > section.panel.hero-balance:first-of-type > .money-value {
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
