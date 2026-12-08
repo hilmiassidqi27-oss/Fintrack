@@ -566,12 +566,14 @@ export default function FinTrackApp() {
       </section>
 )}
 
-      <section className="summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
+      {isDashboard && (
+<section className="summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
         <Summary title="Total pemasukan" value={income} color="var(--green)" icon={<ArrowDownLeft size={19}/>}/>
         <Summary title="Total pengeluaran" value={expense} color="var(--red)" icon={<ArrowUpRight size={19}/>}/>
         <Summary title="Pemasukan bulan ini" value={monthIncome} color="var(--green)" icon={<CalendarDays size={19}/>}/>
         <Summary title="Pengeluaran bulan ini" value={monthExpense} color="var(--red)" icon={<CalendarDays size={19}/>}/>
-      </section>{isDashboard && <>
+      </section>
+)}{isDashboard && <>
         <section className="dashboard-quick-actions reveal-on-scroll" aria-label="Aksi cepat">
           <div><span className="eyebrow">AKSI CEPAT</span><h2>Mulai catat transaksi</h2><p className="muted">Catat pemasukan atau pengeluaran tanpa berpindah halaman.</p></div>
           <div className="quick-action-buttons"><button onClick={() => openNew("income")} className="quick-action income"><ArrowDownLeft size={17}/> Pemasukan</button><button onClick={() => openNew("expense")} className="quick-action expense"><ArrowUpRight size={17}/> Pengeluaran</button></div>
