@@ -518,12 +518,12 @@ export default function Home() {
 
   return <main className={(dark ? "dark " : "") + (privacyMode ? "privacy-mode" : "")} style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
     <div style={{ maxWidth: 1160, margin: "0 auto", padding: "26px 18px 80px" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-          <div style={{ background: "var(--green)", color: "white", padding: 10, borderRadius: 12 }}><Wallet size={23}/></div>
-          <div><strong style={{ fontSize: 22 }}>FinTrack</strong><div className="muted" style={{ fontSize: 13 }}>Halo, {userName || "teman"} · Keuangan lebih terarah.</div></div>
+      <header className="dashboard-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 28 }}>
+        <div className="brand-lockup">
+          <div className="brand-mark" style={{ background: "var(--green)", color: "white", padding: 10, borderRadius: 12 }}><Wallet size={23}/></div>
+          <div className="brand-copy"><strong style={{ fontSize: 22 }}>FinTrack</strong><div className="brand-greeting muted" title={userName ? `Halo, ${userName} · Keuangan lebih terarah.` : "Keuangan lebih terarah."}>Halo, {userName || "teman"} · Keuangan lebih terarah.</div></div>
         </div>
-        <div style={{ display: "flex", gap: 7 }}>
+        <div className="header-actions" style={{ display: "flex", gap: 7 }}>
           <button aria-label="Muat ulang data" onClick={() => void loadData()} style={button}><RefreshCw size={17}/></button>
           <button aria-label={privacyMode ? "Tampilkan nominal" : "Samarkan nominal"} aria-pressed={privacyMode} onClick={() => setPrivacyMode(value => !value)} style={button}>{privacyMode ? <EyeOff size={17}/> : <Eye size={17}/>}</button>
           <button aria-label="Kelola kategori" onClick={() => setShowCategories(true)} style={button}><Tags size={17}/><span className="hide-mobile">Kategori</span></button>
@@ -548,7 +548,7 @@ export default function Home() {
         <div className="muted" style={{ fontSize: 13 }}>Saldo awal {formatIDR(opening)} + pemasukan − pengeluaran</div>
       </section>
 
-      <section style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
+      <section className="summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginBottom: 18 }}>
         <Summary title="Total pemasukan" value={income} color="var(--green)" icon={<ArrowDownLeft size={19}/>}/>
         <Summary title="Total pengeluaran" value={expense} color="var(--red)" icon={<ArrowUpRight size={19}/>}/>
         <Summary title="Pemasukan bulan ini" value={monthIncome} color="var(--green)" icon={<CalendarDays size={19}/>}/>
