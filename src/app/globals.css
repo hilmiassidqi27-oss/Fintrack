@@ -372,3 +372,46 @@ html { scroll-behavior: auto; }
  .support-grid > a,.support-grid > button { padding: 9px 8px; gap: 7px; }
  .support-icon { flex-basis: 29px; width: 29px; height: 29px; }
 }
+
+
+/* Final accessibility and motion polish */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--text) 72%, transparent);
+  outline-offset: 3px;
+}
+:where(button, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+.support-grid > a,
+.support-grid > button,
+.back-dashboard,
+.quick-action {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+.support-grid > a:active,
+.support-grid > button:active,
+.quick-action:active {
+  transform: scale(.985);
+}
+.route-heading,
+.dashboard-quick-actions,
+.support-hub,
+.recent-transactions {
+  scroll-margin-top: 88px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .support-grid > a:hover,
+  .support-grid > button:hover,
+  .support-grid > a:active,
+  .support-grid > button:active,
+  .quick-action:active {
+    transform: none !important;
+  }
+}
