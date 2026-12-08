@@ -325,3 +325,50 @@ main .recharts-cartesian-grid line { stroke: var(--line); }
 }
 .chart-empty-state strong { color: var(--text); font-size: 13px; }
 .chart-empty-state span { max-width: 290px; font-size: 12px; line-height: 1.6; }
+
+
+/* Dedicated page navigation and compact dashboard information architecture */
+html { scroll-behavior: auto; }
+.app-motion-shell { min-height: 100vh; }
+.eyebrow { display: block; color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .14em; }
+.route-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 26px 0 22px; }
+.route-heading h1 { margin: 7px 0 4px; font-size: clamp(27px, 4vw, 38px); line-height: 1.05; letter-spacing: -.05em; font-weight: 750; }
+.route-heading p { margin: 0; font-size: 13px; }
+.back-dashboard { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--text); text-decoration: none; font-size: 12px; font-weight: 650; }
+.dashboard-quick-actions { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px 22px; margin: 0 0 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
+.dashboard-quick-actions h2,.support-heading h2,.recent-heading h2 { margin: 5px 0 3px; font-size: 17px; letter-spacing: -.025em; }
+.dashboard-quick-actions p,.support-heading p { margin: 0; font-size: 12px; }
+.quick-action-buttons { display: flex; gap: 8px; flex: 0 0 auto; }
+.quick-action { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--text); color: var(--panel); font-size: 12px; font-weight: 650; cursor: pointer; }
+.quick-action.expense { background: var(--panel); color: var(--text); }
+.support-hub { margin: 0 0 16px; padding: 19px 20px; border: 1px solid var(--line); border-radius: var(--radius-card); background: color-mix(in srgb, var(--panel) 65%, var(--bg)); }
+.support-heading,.recent-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.support-count { color: var(--muted); font-size: 10px; letter-spacing: .1em; font-weight: 700; }
+.support-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.support-grid > a,.support-grid > button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+.support-grid > a:hover,.support-grid > button:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+.support-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 10px; background: var(--bg); color: var(--muted); }
+.support-grid strong,.support-grid small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.support-grid strong { font-size: 11px; }
+.support-grid small { margin-top: 2px; color: var(--muted); font-size: 10px; }
+.support-arrow { margin-left: auto; color: var(--muted); font-size: 13px; }
+.recent-transactions { padding: 18px 20px; margin-bottom: 16px; }
+.recent-heading a { color: var(--text); font-size: 12px; font-weight: 650; text-decoration: none; }
+.recent-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); }
+.recent-row strong { display: block; font-size: 12px; }
+.recent-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.income-text { color: var(--green); white-space: nowrap; }
+.expense-text { color: var(--red); white-space: nowrap; }
+@media (max-width: 760px) {
+ .route-heading { align-items: flex-start; flex-direction: column; margin: 20px 0 16px; }
+ .dashboard-quick-actions { align-items: flex-start; flex-direction: column; padding: 17px; }
+ .quick-action-buttons { width: 100%; }
+ .quick-action-buttons button { flex: 1; }
+ .support-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+ .support-hub,.recent-transactions { padding: 16px; }
+}
+@media (max-width: 390px) {
+ .support-grid { gap: 6px; }
+ .support-grid > a,.support-grid > button { padding: 9px 8px; gap: 7px; }
+ .support-icon { flex-basis: 29px; width: 29px; height: 29px; }
+}
