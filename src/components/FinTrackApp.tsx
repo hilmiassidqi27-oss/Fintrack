@@ -618,7 +618,7 @@ export default function FinTrackApp() {
 )}
 
             {routeKey === "reports" && (
-<section id="reports" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="reports" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Reports & Export</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Laporan pemasukan, pengeluaran, arus kas, dan kategori untuk periode pilihan.</p></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -855,17 +855,17 @@ export default function FinTrackApp() {
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10, marginBottom: 15 }}>
+        <div className="budget-summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Total anggaran</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalBudget)}</strong></div>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Sudah digunakan</div><strong style={{ display: "block", marginTop: 5 }}>{formatIDR(totalBudgetSpent)}</strong></div>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 12 }}><div className="muted" style={{ fontSize: 12 }}>Sisa anggaran</div><strong style={{ display: "block", marginTop: 5, color: totalBudget - totalBudgetSpent < 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(totalBudget - totalBudgetSpent)}</strong></div>
         </div>
-        <form onSubmit={saveBudget} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 16 }}>
+        <form className="budget-entry-form" onSubmit={saveBudget} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 16 }}>
           <select required aria-label="Kategori anggaran" value={budgetCategory} onChange={e => setBudgetCategory(e.target.value)} style={field}><option value="">Pilih kategori pengeluaran</option>{categories.filter(item => item.type === "expense").map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
           <input required aria-label="Nominal anggaran" type="number" min="1" step="1" placeholder="Anggaran (Rp)" value={budgetAmount} onChange={e => setBudgetAmount(e.target.value)} style={field}/>
           <button disabled={busy} type="submit" style={primary}><Plus size={16}/> Simpan anggaran</button>
         </form>
-        {budgetRows.length ? <div style={{ display: "grid", gap: 12 }}>{budgetRows.map(item => {
+        {budgetRows.length ? <div className="budget-list" style={{ display: "grid", gap: 12 }}>{budgetRows.map(item => {
           const exceeded = item.percent >= 100; const warning = item.percent >= 80;
           return <div key={item.id} style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10 }}><div><strong style={{ fontSize: 14 }}>{item.categoryName}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{formatIDR(item.spent)} dari {formatIDR(Number(item.amount))}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><strong style={{ color: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--green)", fontSize: 13 }}>{item.percent.toFixed(0)}%</strong><button aria-label={"Hapus anggaran " + item.categoryName} disabled={busy} onClick={() => void deleteBudget(item.id)} style={{ ...button, padding: 6, color: "var(--red)" }}><Trash2 size={14}/></button></div></div>
@@ -877,7 +877,7 @@ export default function FinTrackApp() {
 )}
 
       {routeKey === "transactions" && (
-<section id="transactions" className="panel section-card reveal-on-scroll" style={{ padding: 19 }}>
+<section id="transactions" className="panel section-card reveal-on-scroll compact-finance-panel transactions-page" style={{ padding: 19 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Riwayat transaksi</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>{visibleTransactions.length} transaksi ditampilkan</p></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -885,7 +885,7 @@ export default function FinTrackApp() {
             <button onClick={() => openNew("expense")} style={primary}><Plus size={16}/> Pengeluaran</button>
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 14 }}>
+        <div className="transaction-filter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 14 }}>
           <div style={{ position: "relative" }}><Search size={16} style={{ position: "absolute", left: 10, top: 12, color: "var(--muted)" }}/><input aria-label="Cari transaksi" placeholder="Cari transaksi…" value={query} onChange={e => setQuery(e.target.value)} style={{ ...field, paddingLeft: 34 }}/></div>
           <select aria-label="Filter jenis transaksi" value={filterType} onChange={e => setFilterType(e.target.value as typeof filterType)} style={field}><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
           <input aria-label="Filter bulan" type="month" value={filterMonth === "all" ? "" : filterMonth} onChange={e => setFilterMonth(e.target.value || "all")} style={field}/>
@@ -893,7 +893,7 @@ export default function FinTrackApp() {
         </div>
 
         {loading ? <p className="muted loading-state" style={{ padding: 22, textAlign: "center" }}>Memuat data…</p> : visibleTransactions.length === 0 ? <div className="empty-state" style={{ textAlign: "center", padding: "36px 12px" }}><Wallet size={30} color="var(--muted)"/><p style={{ fontWeight: 650 }}>{transactions.length ? "Transaksi tidak ditemukan" : "Belum ada transaksi"}</p><p className="muted" style={{ fontSize: 13 }}>Catat transaksi pertamamu menggunakan tombol di atas.</p></div> :
-          <div>{visibleTransactions.map(tx => <div key={tx.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "13px 0", borderTop: "1px solid var(--line)" }}>
+          <div className="transaction-list">{visibleTransactions.map(tx => <div className="transaction-row" key={tx.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "13px 0", borderTop: "1px solid var(--line)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
               <div style={{ width: 38, height: 38, borderRadius: 12, display: "grid", placeItems: "center", flexShrink: 0, color: tx.type === "income" ? "var(--green)" : "var(--red)", background: tx.type === "income" ? "color-mix(in srgb,var(--green) 12%,transparent)" : "color-mix(in srgb,var(--red) 12%,transparent)" }}>{tx.type === "income" ? <ArrowDownLeft size={19}/> : <ArrowUpRight size={19}/>}</div>
               <div style={{ minWidth: 0 }}><strong style={{ fontSize: 14, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tx.description || (tx.type === "income" ? "Pemasukan" : "Pengeluaran")}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{tx.transaction_date} · {categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"}</div></div>
