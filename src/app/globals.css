@@ -185,3 +185,60 @@ main .recharts-cartesian-grid line { stroke: var(--line); }
 @media (max-width: 420px) {
   .fintrack-dock a { flex-direction: column; gap: 2px; min-height: 43px; font-size: 9px; }
 }
+
+/* Mobile dashboard refinement */
+.dashboard-header { min-width: 0; }
+.brand-lockup { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand-mark { flex: 0 0 auto; display: grid; place-items: center; }
+.brand-copy { min-width: 0; }
+.brand-copy > strong { display: block; }
+.brand-greeting { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-actions { align-items: center; flex: 0 0 auto; }
+.summary-grid { min-width: 0; }
+.summary-grid > * { min-width: 0; }
+
+@media (max-width: 700px) {
+  main > div { padding: 16px 16px calc(104px + env(safe-area-inset-bottom)) !important; }
+  .dashboard-header {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-bottom: 18px !important;
+  }
+  .brand-lockup { width: 100%; gap: 10px; }
+  .brand-copy { flex: 1 1 auto; }
+  .brand-copy > strong { font-size: 21px !important; line-height: 1.2; }
+  .brand-greeting { font-size: 12px !important; line-height: 1.4; }
+  .header-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 8px !important;
+  }
+  .header-actions button {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    padding: 0 !important;
+    flex: 0 0 40px;
+  }
+  .dashboard-header .brand-mark { width: 44px; height: 44px; padding: 9px !important; }
+  main > div > section.panel:first-of-type { padding: 20px 18px !important; }
+  main > div > section.panel:first-of-type > div:nth-child(2) {
+    font-size: clamp(32px, 9vw, 42px) !important;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 520px) {
+  .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  .summary-grid > .panel { padding: 13px !important; }
+  .summary-grid .money-value { font-size: clamp(14px, 4.2vw, 18px) !important; letter-spacing: -.045em; }
+  .summary-grid .muted { font-size: 11px !important; }
+}
+@media (max-width: 360px) {
+  .header-actions { justify-content: space-between; gap: 5px !important; }
+  .header-actions button { width: 38px; min-width: 38px; flex-basis: 38px; height: 38px; }
+  .brand-greeting { max-width: 250px; }
+  .summary-grid { gap: 8px !important; }
+  .summary-grid > .panel { padding: 11px !important; }
+}
