@@ -714,9 +714,9 @@ export default function FinTrackApp() {
           <FinanceStatCard label="Jumlah target" value={`${savingsGoals.length} target`} />
         </div>
         <form onSubmit={createSavingsGoal} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
-          <input aria-label="Nama target tabungan" required maxLength={100} placeholder="Contoh: Dana darurat" value={goalTitle} onChange={e => setGoalTitle(e.target.value)} style={field}/>
-          <input aria-label="Nominal target tabungan" required type="number" min="1" step="1" placeholder="Target (Rp)" value={goalTarget} onChange={e => setGoalTarget(e.target.value)} style={field}/>
-          <input aria-label="Tanggal target tabungan" type="date" min={todayLocal()} value={goalDate} onChange={e => setGoalDate(e.target.value)} style={field}/>
+          <input className="finance-control" aria-label="Nama target tabungan" required maxLength={100} placeholder="Contoh: Dana darurat" value={goalTitle} onChange={e => setGoalTitle(e.target.value)} style={field}/>
+          <input className="finance-control" aria-label="Nominal target tabungan" required type="number" min="1" step="1" placeholder="Target (Rp)" value={goalTarget} onChange={e => setGoalTarget(e.target.value)} style={field}/>
+          <input className="finance-control" aria-label="Tanggal target tabungan" type="date" min={todayLocal()} value={goalDate} onChange={e => setGoalDate(e.target.value)} style={field}/>
           <button disabled={busy} type="submit" style={primary}><Plus size={16}/> Buat target</button>
         </form>
         {savingsGoalRows.length ? <div style={{ display: "grid", gap: 12 }}>{savingsGoalRows.map(goal => {
@@ -870,7 +870,7 @@ export default function FinTrackApp() {
 <section id="budgets" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
-          <input aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
+          <input className="finance-control" aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
         </div>
         <div className="budget-summary-grid finance-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
           <FinanceStatCard label="Total anggaran" value={formatIDR(totalBudget)} />
@@ -878,8 +878,8 @@ export default function FinTrackApp() {
           <FinanceStatCard label="Sisa anggaran" value={formatIDR(totalBudget - totalBudgetSpent)} tone={totalBudget - totalBudgetSpent < 0 ? "default" : "positive"} />
         </div>
         <form className="budget-entry-form" onSubmit={saveBudget} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 16 }}>
-          <select required aria-label="Kategori anggaran" value={budgetCategory} onChange={e => setBudgetCategory(e.target.value)} style={field}><option value="">Pilih kategori pengeluaran</option>{categories.filter(item => item.type === "expense").map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-          <input required aria-label="Nominal anggaran" type="number" min="1" step="1" placeholder="Anggaran (Rp)" value={budgetAmount} onChange={e => setBudgetAmount(e.target.value)} style={field}/>
+          <select className="finance-control" required aria-label="Kategori anggaran" value={budgetCategory} onChange={e => setBudgetCategory(e.target.value)} style={field}><option value="">Pilih kategori pengeluaran</option>{categories.filter(item => item.type === "expense").map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          <input className="finance-control" required aria-label="Nominal anggaran" type="number" min="1" step="1" placeholder="Anggaran (Rp)" value={budgetAmount} onChange={e => setBudgetAmount(e.target.value)} style={field}/>
           <button disabled={busy} type="submit" style={primary}><Plus size={16}/> Simpan anggaran</button>
         </form>
         {budgetRows.length ? <div className="budget-list" style={{ display: "grid", gap: 12 }}>{budgetRows.map(item => {
@@ -903,9 +903,9 @@ export default function FinTrackApp() {
           </div>
         </div>
         <div className="transaction-filter-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: 14 }}>
-          <div style={{ position: "relative" }}><Search size={16} style={{ position: "absolute", left: 10, top: 12, color: "var(--muted)" }}/><input aria-label="Cari transaksi" placeholder="Cari transaksi…" value={query} onChange={e => setQuery(e.target.value)} style={{ ...field, paddingLeft: 34 }}/></div>
-          <select aria-label="Filter jenis transaksi" value={filterType} onChange={e => setFilterType(e.target.value as typeof filterType)} style={field}><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
-          <input aria-label="Filter bulan" type="month" value={filterMonth === "all" ? "" : filterMonth} onChange={e => setFilterMonth(e.target.value || "all")} style={field}/>
+          <div style={{ position: "relative" }}><Search size={16} style={{ position: "absolute", left: 10, top: 12, color: "var(--muted)" }}/><input className="finance-control" aria-label="Cari transaksi" placeholder="Cari transaksi…" value={query} onChange={e => setQuery(e.target.value)} style={{ ...field, paddingLeft: 34 }}/></div>
+          <select className="finance-control" aria-label="Filter jenis transaksi" value={filterType} onChange={e => setFilterType(e.target.value as typeof filterType)} style={field}><option value="all">Semua jenis</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
+          <input className="finance-control" aria-label="Filter bulan" type="month" value={filterMonth === "all" ? "" : filterMonth} onChange={e => setFilterMonth(e.target.value || "all")} style={field}/>
           {filterMonth !== "all" && <button style={button} onClick={() => setFilterMonth("all")}>Hapus filter bulan <X size={14}/></button>}
         </div>
 
