@@ -922,3 +922,49 @@ html.lenis.lenis-scrolling iframe {
 @media (max-width: 420px) {
   .debt-summary-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Unified metric card typography across debt, insights, and analytics. */
+.finance-stat-card {
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  contain: layout paint;
+}
+.finance-stat-label,
+.finance-stat-description {
+  display: block;
+  font-variant-numeric: normal !important;
+  font-kerning: normal;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  text-rendering: auto;
+  transform: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+.finance-stat-value {
+  display: block;
+  line-height: 1.35 !important;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.finance-stat-value.is-large {
+  font-size: 19px !important;
+}
+.insights-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px !important;
+}
+.analytics-kpis.finance-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px !important;
+}
+@media (max-width: 760px) {
+  .analytics-kpis.finance-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .insights-stat-grid,
+  .analytics-kpis.finance-stat-grid { grid-template-columns: minmax(0, 1fr); }
+}
