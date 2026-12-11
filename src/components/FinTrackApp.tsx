@@ -50,6 +50,7 @@ type FinanceStatCardProps = {
   label: string;
   value: ReactNode;
   description?: ReactNode;
+  valueSize?: "regular" | "large";
   tone?: "default" | "positive" | "negative";
 };
 
@@ -79,16 +80,25 @@ function MotionCard({ className, style, children, delay = 0 }: MotionCardProps) 
   );
 }
 
-function FinanceStatCard({ label, value, description, tone = "default" }: FinanceStatCardProps) {
+function FinanceStatCard({ label, value, description, valueSize = "regular", tone = "default" }: FinanceStatCardProps) {
+  const reduceMotion = useReducedMotion();
   const toneClass = tone === "positive" ? "is-positive" : tone === "negative" ? "is-negative" : "";
   return (
-    <MotionCard className="finance-stat-card min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-3">
+    <motion.div
+      className="finance-stat-card min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-3"
+      data-motion-card
+      initial={reduceMotion ? false : { opacity: 0 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1 }}
+      viewport={{ once: true, amount: 0.14 }}
+      whileHover={reduceMotion ? undefined : { boxShadow: "0 12px 26px rgba(26,24,20,.07)", borderColor: "var(--border-hover)" }}
+      transition={{ duration: 0.38, ease: "easeOut" }}
+    >
       <span className="finance-stat-label block text-[12px] leading-[1.4] font-medium tracking-normal">{label}</span>
-      <strong className={`finance-stat-value mt-1.5 block text-[14px] leading-5 font-semibold tabular-nums ${toneClass}`}>
+      <strong className={`finance-stat-value mt-1.5 block text-[14px] leading-5 font-semibold tabular-nums ${valueSize === "large" ? "is-large" : ""} ${toneClass}`}>
         {value}
       </strong>
       {description && <span className="finance-stat-description mt-1.5 block">{description}</span>}
-    </MotionCard>
+    </motion.div>
   );
 }
 
@@ -723,10 +733,25 @@ export default function FinTrackApp() {
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Analisis keuangan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Tren enam bulan terakhir · berdasarkan transaksi yang tercatat</p></div>
           <button onClick={exportTransactions} style={button}><Download size={16}/> Ekspor CSV</button>
         </div>
-        <div className="analytics-kpis" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 10, marginBottom: 18 }}>
-          <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Arus kas bulan ini</div><strong style={{ display: "block", marginTop: 6, fontSize: 18, color: monthIncome - monthExpense >= 0 ? "var(--green)" : "var(--red)" }}>{formatIDR(monthIncome - monthExpense)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rasio pengeluaran</div><strong style={{ display: "block", marginTop: 6, fontSize: 18 }}>{monthIncome > 0 ? Math.round(monthExpense / monthIncome * 100) + "%" : "—"}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Perubahan pengeluaran</div><strong style={{ display: "block", marginTop: 6, fontSize: 18, color: expenseChange === null ? "var(--text)" : expenseChange > 0 ? "var(--red)" : "var(--green)" }}>{expenseChange === null ? "—" : `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}%`}</strong><span className="muted" style={{ display: "block", fontSize: 11, lineHeight: 1.5, marginTop: 5 }}>{expenseChangeMessage ?? "dibanding bulan lalu"}</span></div>
+        <div className="analytics-kpis finance-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+          <FinanceStatCard
+            label="Arus kas bulan ini"
+            value={formatIDR(monthIncome - monthExpense)}
+            valueSize="large"
+            tone={monthIncome - monthExpense >= 0 ? "positive" : "negative"}
+          />
+          <FinanceStatCard
+            label="Rasio pengeluaran"
+            value={monthIncome > 0 ? Math.round(monthExpense / monthIncome * 100) + "%" : "—"}
+            valueSize="large"
+          />
+          <FinanceStatCard
+            label="Perubahan pengeluaran"
+            value={expenseChange === null ? "—" : `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}%`}
+            valueSize="large"
+            tone={expenseChange === null ? "default" : expenseChange > 0 ? "negative" : "positive"}
+            description={expenseChangeMessage ?? "dibanding bulan lalu"}
+          />
         </div>
         <div className="analytics-bento" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: 18 }}>
           <MotionCard className="bento-chart bento-chart-primary"><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pemasukan vs pengeluaran</h3>{analyticsMonths.some(item => item.income > 0 || item.expense > 0) ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><BarChart data={analyticsMonths} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)"/><XAxis dataKey="month" tick={{ fill: "var(--muted)", fontSize: 11 }}/><YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={v => v >= 1000000 ? `${(v/1000000).toFixed(0)}jt` : v >= 1000 ? `${(v/1000).toFixed(0)}rb` : String(v)} width={48}/><Tooltip labelFormatter={label => `Bulan: ${label}`} formatter={(value) => formatIDR(Number(value))}/><Legend/><Bar dataKey="income" name="Pemasukan" fill="#16834b" radius={[4,4,0,0]}/><Bar dataKey="expense" name="Pengeluaran" fill="#d34b4b" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div> : <div className="chart-empty-state"><TrendingUp size={25}/><strong>Belum ada riwayat transaksi</strong><span>Grafik akan menampilkan tren setelah transaksi pemasukan atau pengeluaran dicatat.</span></div>}</MotionCard>
@@ -841,32 +866,39 @@ export default function FinTrackApp() {
           <h2 style={{ margin: 0, fontSize: 19 }}>Insight Keuangan Cerdas</h2>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Ringkasan otomatis dan proyeksi sederhana berdasarkan transaksi bulan berjalan.</p>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 10, marginBottom: 15 }}>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
-            <div className="muted" style={{ fontSize: 12 }}>Kategori pengeluaran terbesar</div>
-            <strong style={{ display: "block", marginTop: 6, fontSize: 16 }}>{smartInsights.topCategory?.name ?? "Belum ada data"}</strong>
-            <span className="muted" style={{ fontSize: 12 }}>{smartInsights.topCategory ? formatIDR(smartInsights.topCategory.amount) : "Catat pengeluaran untuk melihat analisis"}</span>
-          </div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
-            <div className="muted" style={{ fontSize: 12 }}>Tingkat tabungan bulan ini</div>
-            <strong style={{ display: "block", marginTop: 6, fontSize: 19, color: smartInsights.savingsRate === null ? "var(--text)" : smartInsights.savingsRate >= 20 ? "var(--green)" : smartInsights.savingsRate >= 0 ? "#d49a24" : "var(--red)" }}>{smartInsights.savingsRate === null ? "Belum tersedia" : smartInsights.savingsRate.toFixed(1) + "%"}</strong>
-            <span className="muted" style={{ fontSize: 12 }}>Dari pemasukan dikurangi pengeluaran</span>
-          </div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
-            <div className="muted" style={{ fontSize: 12 }}>Rata-rata pengeluaran harian</div>
-            <strong style={{ display: "block", marginTop: 6, fontSize: 19 }}>{formatIDR(smartInsights.dailyExpense)}</strong>
-            <span className="muted" style={{ fontSize: 12 }}>Selama {smartInsights.elapsedDays} hari bulan ini</span>
-          </div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
-            <div className="muted" style={{ fontSize: 12 }}>Estimasi pengeluaran akhir bulan</div>
-            <strong style={{ display: "block", marginTop: 6, fontSize: 19 }}>{formatIDR(smartInsights.projectedExpense)}</strong>
-            <span className="muted" style={{ fontSize: 12 }}>Jika laju harian saat ini berlanjut</span>
-          </div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}>
-            <div className="muted" style={{ fontSize: 12 }}>Proyeksi saldo akhir bulan</div>
-            <strong style={{ display: "block", marginTop: 6, fontSize: 19, color: smartInsights.projectedBalance < 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(smartInsights.projectedBalance)}</strong>
-            <span className="muted" style={{ fontSize: 12 }}>Perkiraan, bukan saldo aktual</span>
-          </div>
+        <div className="finance-stat-grid insights-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+          <FinanceStatCard
+            label="Kategori pengeluaran terbesar"
+            value={smartInsights.topCategory?.name ?? "Belum ada data"}
+            valueSize="large"
+            description={smartInsights.topCategory ? formatIDR(smartInsights.topCategory.amount) : "Catat pengeluaran untuk melihat analisis"}
+          />
+          <FinanceStatCard
+            label="Tingkat tabungan bulan ini"
+            value={smartInsights.savingsRate === null ? "Belum tersedia" : smartInsights.savingsRate.toFixed(1) + "%"}
+            valueSize="large"
+            tone={smartInsights.savingsRate === null ? "default" : smartInsights.savingsRate >= 20 ? "positive" : smartInsights.savingsRate < 0 ? "negative" : "default"}
+            description="Dari pemasukan dikurangi pengeluaran"
+          />
+          <FinanceStatCard
+            label="Rata-rata pengeluaran harian"
+            value={formatIDR(smartInsights.dailyExpense)}
+            valueSize="large"
+            description={`Selama ${smartInsights.elapsedDays} hari bulan ini`}
+          />
+          <FinanceStatCard
+            label="Estimasi pengeluaran akhir bulan"
+            value={formatIDR(smartInsights.projectedExpense)}
+            valueSize="large"
+            description="Jika laju harian saat ini berlanjut"
+          />
+          <FinanceStatCard
+            label="Proyeksi saldo akhir bulan"
+            value={formatIDR(smartInsights.projectedBalance)}
+            valueSize="large"
+            tone={smartInsights.projectedBalance < 0 ? "negative" : "positive"}
+            description="Perkiraan, bukan saldo aktual"
+          />
         </div>
         <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
           <strong style={{ fontSize: 14 }}>Ringkasan & rekomendasi</strong>
