@@ -785,10 +785,10 @@ export default function FinTrackApp() {
           </p>
           <div className="muted" style={{ fontSize: 11, marginTop: 7 }}>Ringkasan otomatis berdasarkan transaksi periode terpilih; bukan nasihat keuangan.</div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total pemasukan</div><strong style={{ display: "block", marginTop: 6, color: "var(--green)" }}>{formatIDR(reportIncome)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total pengeluaran</div><strong style={{ display: "block", marginTop: 6, color: "var(--red)" }}>{formatIDR(reportExpense)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Arus kas bersih</div><strong style={{ display: "block", marginTop: 6, color: reportNet >= 0 ? "var(--green)" : "var(--red)" }}>{formatIDR(reportNet)}</strong></div>
+        <div className="finance-stat-grid report-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+          <FinanceStatCard label="Total pemasukan" value={formatIDR(reportIncome)} valueSize="large" tone="positive" />
+          <FinanceStatCard label="Total pengeluaran" value={formatIDR(reportExpense)} valueSize="large" tone={reportExpense > 0 ? "negative" : "default"} />
+          <FinanceStatCard label="Arus kas bersih" value={formatIDR(reportNet)} valueSize="large" tone={reportNet >= 0 ? "positive" : "negative"} />
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 16 }}>
           <div><h3 style={{ fontSize: 14, margin: "0 0 8px" }}>Pengeluaran per kategori</h3>{reportCategoryRows.length ? reportCategoryRows.map(item => <div key={item.name} style={{ display: "flex", justifyContent: "space-between", gap: 8, borderBottom: "1px solid var(--line)", padding: "8px 0", fontSize: 13 }}><span>{item.name}</span><strong>{formatIDR(item.amount)}</strong></div>) : <p className="muted" style={{ fontSize: 13 }}>Belum ada pengeluaran pada periode ini.</p>}</div>
@@ -981,17 +981,17 @@ export default function FinTrackApp() {
           <select aria-label="Jangka waktu proyeksi" value={forecastMonths} onChange={e => setForecastMonths(Number(e.target.value) as 3 | 6 | 12)} style={field}><option value={3}>3 bulan</option><option value={6}>6 bulan</option><option value={12}>12 bulan</option></select>
         </div>
         {!forecastHasHistory ? <div className="muted" style={{ padding: 16, textAlign: "center", fontSize: 13 }}>Belum cukup riwayat transaksi pada tiga bulan kalender sebelumnya untuk membuat proyeksi. Catat transaksi terlebih dahulu.</div> : <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 16 }}>
-            <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rata-rata pemasukan / bulan</div><strong style={{ display: "block", marginTop: 6, color: "var(--green)" }}>{formatIDR(forecastAverageIncome)}</strong></div>
-            <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rata-rata pengeluaran / bulan</div><strong style={{ display: "block", marginTop: 6, color: "var(--red)" }}>{formatIDR(forecastAverageExpense)}</strong></div>
-            <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Estimasi saldo {forecastMonths} bulan</div><strong style={{ display: "block", marginTop: 6, color: forecastBalance >= 0 ? "var(--green)" : "var(--red)" }}>{formatIDR(forecastBalance)}</strong></div>
+          <div className="finance-stat-grid planning-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+            <FinanceStatCard label="Rata-rata pemasukan / bulan" value={formatIDR(forecastAverageIncome)} valueSize="large" tone="positive" />
+            <FinanceStatCard label="Rata-rata pengeluaran / bulan" value={formatIDR(forecastAverageExpense)} valueSize="large" tone="negative" />
+            <FinanceStatCard label={`Estimasi saldo ${forecastMonths} bulan`} value={formatIDR(forecastBalance)} valueSize="large" tone={forecastBalance >= 0 ? "positive" : "negative"} />
           </div>
           <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 14, marginBottom: 15 }}>
             <h3 style={{ margin: "0 0 10px", fontSize: 14 }}>Simulasi kemampuan menabung</h3>
             <label className="form-label">Target tabungan per bulan (Rp)<input type="number" min="0" step="10000" value={monthlySavingsPlan} onChange={e => setMonthlySavingsPlan(e.target.value)} style={field} placeholder="Contoh: 500000"/></label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginTop: 10 }}>
-              <div><span className="muted" style={{ fontSize: 12 }}>Estimasi surplus bulanan</span><strong style={{ display: "block", marginTop: 4 }}>{formatIDR(savingCapacity)}</strong></div>
-              <div><span className="muted" style={{ fontSize: 12 }}>Akumulasi target {forecastMonths} bulan</span><strong style={{ display: "block", marginTop: 4, color: "var(--green)" }}>{formatIDR(plannedSavingTotal)}</strong></div>
+            <div className="finance-stat-grid planning-secondary-grid grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+              <FinanceStatCard label="Estimasi surplus bulanan" value={formatIDR(savingCapacity)} valueSize="large" tone={savingCapacity >= 0 ? "positive" : "negative"} />
+              <FinanceStatCard label={`Akumulasi target ${forecastMonths} bulan`} value={formatIDR(plannedSavingTotal)} valueSize="large" tone="positive" />
             </div>
             <p className="muted" style={{ fontSize: 12, margin: "10px 0 0" }}>{savingPlanStatus}</p>
           </div>
