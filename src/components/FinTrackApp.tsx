@@ -49,7 +49,8 @@ const emptyDraft = (): TransactionDraft => ({ type: "expense", amount: "", descr
 type FinanceStatCardProps = {
   label: string;
   value: ReactNode;
-  tone?: "default" | "positive";
+  description?: ReactNode;
+  tone?: "default" | "positive" | "negative";
 };
 
 type MotionCardProps = {
@@ -78,13 +79,15 @@ function MotionCard({ className, style, children, delay = 0 }: MotionCardProps) 
   );
 }
 
-function FinanceStatCard({ label, value, tone = "default" }: FinanceStatCardProps) {
+function FinanceStatCard({ label, value, description, tone = "default" }: FinanceStatCardProps) {
+  const toneClass = tone === "positive" ? "is-positive" : tone === "negative" ? "is-negative" : "";
   return (
     <MotionCard className="finance-stat-card min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-3">
       <span className="finance-stat-label block text-[12px] leading-[1.4] font-medium tracking-normal">{label}</span>
-      <strong className={`finance-stat-value mt-1.5 block text-[14px] leading-5 font-semibold tabular-nums ${tone === "positive" ? "is-positive" : ""}`}>
+      <strong className={`finance-stat-value mt-1.5 block text-[14px] leading-5 font-semibold tabular-nums ${toneClass}`}>
         {value}
       </strong>
+      {description && <span className="finance-stat-description mt-1.5 block">{description}</span>}
     </MotionCard>
   );
 }
@@ -881,10 +884,23 @@ export default function FinTrackApp() {
             {routeKey === "debts" && (
 <section id="debts" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 19 }}>Advanced Personal Finance</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Financial health, dana darurat, pola belanja, dan pengelolaan utang.</p></div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Financial Health Score</div><strong style={{ display: "block", fontSize: 25, marginTop: 5 }}>{financialHealthScore === null ? "—" : Math.round(financialHealthScore) + "/100"}</strong><span className="muted" style={{ fontSize: 11 }}>{financialHealthScore === null ? "Butuh riwayat transaksi" : financialHealthScore >= 80 ? "Kondisi terukur: kuat" : financialHealthScore >= 60 ? "Cukup sehat, masih bisa ditingkatkan" : "Perlu perhatian pada arus kas dan cadangan"}</span></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Total sisa utang aktif</div><strong style={{ display: "block", fontSize: 18, marginTop: 7, color: totalOutstandingDebt > 0 ? "var(--red)" : "var(--green)" }}>{formatIDR(totalOutstandingDebt)}</strong></div>
-          <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Rasio cicilan / pemasukan</div><strong style={{ display: "block", fontSize: 18, marginTop: 7 }}>{debtToIncome === null ? "—" : debtToIncome.toFixed(1) + "%"}</strong></div>
+        <div className="finance-stat-grid debt-summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
+          <FinanceStatCard
+            label="Financial Health Score"
+            value={financialHealthScore === null ? "—" : Math.round(financialHealthScore) + "/100"}
+            description={financialHealthScore === null ? "Butuh riwayat transaksi" : financialHealthScore >= 80 ? "Kondisi terukur: kuat" : financialHealthScore >= 60 ? "Cukup sehat, masih bisa ditingkatkan" : "Perlu perhatian pada arus kas dan cadangan"}
+          />
+          <FinanceStatCard
+            label="Total sisa utang aktif"
+            value={formatIDR(totalOutstandingDebt)}
+            tone={totalOutstandingDebt > 0 ? "negative" : "positive"}
+            description="Jumlah kewajiban yang masih berstatus aktif."
+          />
+          <FinanceStatCard
+            label="Rasio cicilan / pemasukan"
+            value={debtToIncome === null ? "—" : debtToIncome.toFixed(1) + "%"}
+            description="Perbandingan cicilan bulanan terhadap pemasukan."
+          />
         </div>
         <div style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13, marginBottom: 13 }}>
           <strong style={{ fontSize: 14 }}>Emergency Fund Planner</strong>
