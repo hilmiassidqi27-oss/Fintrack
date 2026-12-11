@@ -833,7 +833,7 @@ export default function FinTrackApp() {
 )}
 
       {routeKey === "insights" && (
-<section id="insights" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="insights" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}>
           <h2 style={{ margin: 0, fontSize: 19 }}>Insight Keuangan Cerdas</h2>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Ringkasan otomatis dan proyeksi sederhana berdasarkan transaksi bulan berjalan.</p>
@@ -879,7 +879,7 @@ export default function FinTrackApp() {
 )}
 
             {routeKey === "debts" && (
-<section id="debts" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="debts" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 19 }}>Advanced Personal Finance</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Financial health, dana darurat, pola belanja, dan pengelolaan utang.</p></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Financial Health Score</div><strong style={{ display: "block", fontSize: 25, marginTop: 5 }}>{financialHealthScore === null ? "—" : Math.round(financialHealthScore) + "/100"}</strong><span className="muted" style={{ fontSize: 11 }}>{financialHealthScore === null ? "Butuh riwayat transaksi" : financialHealthScore >= 80 ? "Kondisi terukur: kuat" : financialHealthScore >= 60 ? "Cukup sehat, masih bisa ditingkatkan" : "Perlu perhatian pada arus kas dan cadangan"}</span></div>
@@ -927,7 +927,7 @@ export default function FinTrackApp() {
 )}
 
       {routeKey === "planning" && (
-<section id="planning" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="planning" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Planning & Forecasting</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Simulasi berdasarkan rata-rata transaksi tiga bulan kalender sebelumnya.</p></div>
           <select aria-label="Jangka waktu proyeksi" value={forecastMonths} onChange={e => setForecastMonths(Number(e.target.value) as 3 | 6 | 12)} style={field}><option value={3}>3 bulan</option><option value={6}>6 bulan</option><option value={12}>12 bulan</option></select>
@@ -966,7 +966,7 @@ export default function FinTrackApp() {
 )}
 
 {routeKey === "budgets" && (
-<section id="budgets" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" style={{ padding: 19, marginBottom: 16 }}>
+<section id="budgets" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input className="finance-control" aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
