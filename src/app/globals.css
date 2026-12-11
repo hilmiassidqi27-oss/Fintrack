@@ -891,3 +891,34 @@ html.lenis.lenis-scrolling iframe {
     will-change: auto !important;
   }
 }
+
+
+/* Consistent debt metrics: avoid inline font-size metric labels that inherit tabular numeral settings. */
+.finance-stat-label,
+.finance-stat-description {
+  font-variant-numeric: normal !important;
+  font-kerning: normal;
+  font-variant-ligatures: none !important;
+  letter-spacing: normal !important;
+  text-rendering: auto;
+}
+.finance-stat-description {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.finance-stat-value.is-negative {
+  color: var(--red) !important;
+}
+.debt-summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px !important;
+  margin-bottom: 15px;
+}
+@media (max-width: 700px) {
+  .debt-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .debt-summary-grid { grid-template-columns: minmax(0, 1fr); }
+}
