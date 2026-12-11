@@ -55,13 +55,13 @@ export default function SmoothExperience({ children }: { children: React.ReactNo
       gsap.utils.toArray<HTMLElement>("[data-gsap-reveal]").forEach((element) => {
         gsap.fromTo(
           element,
-          { autoAlpha: 0, y: 22 },
+          { autoAlpha: 0 },
           {
             autoAlpha: 1,
             y: 0,
             duration: 0.68,
             ease: "power3.out",
-            clearProps: "opacity,visibility,transform",
+            clearProps: "opacity,visibility",
             scrollTrigger: {
               trigger: element,
               start: "top 88%",
