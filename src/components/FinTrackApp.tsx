@@ -697,7 +697,7 @@ export default function FinTrackApp() {
         </section>
         <section className="support-hub reveal-on-scroll" data-gsap-reveal>
           <div className="support-heading"><div><span className="eyebrow">RUANG KERJA</span><h2>Fitur pendukung</h2><p className="muted">Buka alat keuangan sesuai kebutuhanmu.</p></div><span className="support-count">08 TOOLS</span></div>
-          <div className="support-grid">
+          <div className="support-grid" data-gsap-stagger>
             <Link href="/recurring"><span className="support-icon"><RefreshCw size={17}/></span><span><strong>Transaksi rutin</strong><small>Jadwal berulang</small></span><span className="support-arrow">↗</span></Link>
             <Link href="/insights"><span className="support-icon"><TrendingUp size={17}/></span><span><strong>Insight cerdas</strong><small>Pola & rekomendasi</small></span><span className="support-arrow">↗</span></Link>
             <Link href="/planning"><span className="support-icon"><CalendarDays size={17}/></span><span><strong>Perencanaan</strong><small>Forecast & tabungan</small></span><span className="support-arrow">↗</span></Link>
