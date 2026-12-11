@@ -852,3 +852,42 @@ main > div > section.panel.hero-balance:first-of-type > .money-value {
   opacity: 1 !important;
   visibility: visible !important;
 }
+
+
+/* Motion stack: Lenis owns scrolling, GSAP owns section reveals, Motion owns cards. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+html.lenis {
+  scroll-behavior: auto !important;
+}
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+html.lenis.lenis-stopped {
+  overflow: hidden;
+}
+html.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
+[data-motion-card] {
+  transform-origin: center center;
+  backface-visibility: hidden;
+}
+[data-gsap-reveal] {
+  will-change: opacity, transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-gsap-reveal],
+  [data-gsap-stagger] > * {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+  [data-motion-card] {
+    transform: none !important;
+    will-change: auto !important;
+  }
+}

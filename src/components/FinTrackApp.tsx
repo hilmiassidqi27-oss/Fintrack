@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { motion, useReducedMotion } from "motion/react";
 import type { FormEvent, ReactNode } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Plus, Wallet, Sun, Moon, LogOut,
@@ -51,19 +52,46 @@ type FinanceStatCardProps = {
   tone?: "default" | "positive";
 };
 
+type MotionCardProps = {
+  className?: string;
+  style?: React.CSSProperties;
+  children: ReactNode;
+  delay?: number;
+};
+
+function MotionCard({ className, style, children, delay = 0 }: MotionCardProps) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      style={style}
+      data-motion-card
+      initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true, amount: 0.14 }}
+      whileHover={reduceMotion ? undefined : { y: -4, scale: 1.008, transition: { duration: 0.18, ease: "easeOut" } }}
+      whileTap={reduceMotion ? undefined : { scale: 0.995 }}
+      transition={{ duration: 0.46, ease: "easeOut", delay }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function FinanceStatCard({ label, value, tone = "default" }: FinanceStatCardProps) {
   return (
-    <div className="finance-stat-card min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-3">
+    <MotionCard className="finance-stat-card min-w-0 rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-3">
       <span className="finance-stat-label block text-[12px] leading-[1.4] font-medium tracking-normal">{label}</span>
       <strong className={`finance-stat-value mt-1.5 block text-[14px] leading-5 font-semibold tabular-nums ${tone === "positive" ? "is-positive" : ""}`}>
         {value}
       </strong>
-    </div>
+    </MotionCard>
   );
 }
 
 export default function FinTrackApp() {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
   const routeKey = pathname.split("/").filter(Boolean)[0] || "dashboard";
   const isDashboard = routeKey === "dashboard";
   const supabase = useMemo(() => createClient(), []);
@@ -646,13 +674,13 @@ export default function FinTrackApp() {
       </nav>
 
       {error && <div role="alert" style={{ background: "color-mix(in srgb, var(--red) 12%, var(--panel))", border: "1px solid var(--red)", borderRadius: 10, padding: 12, marginBottom: 16, fontSize: 13 }}>{error}<button onClick={() => setError("")} aria-label="Tutup" style={{ float: "right", border: 0, background: "transparent", color: "inherit", cursor: "pointer" }}><X size={16}/></button></div>}
-      {!isDashboard && <div className="route-heading reveal-on-scroll"><div><span className="eyebrow">FINTRACK / {routeKey.toUpperCase()}</span><h1>{({analytics:"Analitik Keuangan",transactions:"Transaksi",budgets:"Anggaran",savings:"Target & Tabungan",reports:"Laporan Keuangan",recurring:"Transaksi Rutin",insights:"Insight Keuangan",debts:"Utang & Kesehatan Finansial",planning:"Perencanaan Keuangan"}[routeKey] ?? "Keuangan")}</h1><p className="muted">Kelola bagian ini dengan fokus, semua data tetap tersinkron dengan akunmu.</p></div><Link href="/" className="back-dashboard">← Dashboard</Link></div>}
+      {!isDashboard && <div className="route-heading reveal-on-scroll" data-gsap-reveal><div><span className="eyebrow">FINTRACK / {routeKey.toUpperCase()}</span><h1>{({analytics:"Analitik Keuangan",transactions:"Transaksi",budgets:"Anggaran",savings:"Target & Tabungan",reports:"Laporan Keuangan",recurring:"Transaksi Rutin",insights:"Insight Keuangan",debts:"Utang & Kesehatan Finansial",planning:"Perencanaan Keuangan"}[routeKey] ?? "Keuangan")}</h1><p className="muted">Kelola bagian ini dengan fokus, semua data tetap tersinkron dengan akunmu.</p></div><Link href="/" className="back-dashboard">← Dashboard</Link></div>}
       {isDashboard && (
-<section id="overview" className="panel hero-balance" style={{ padding: "22px 24px", marginBottom: 16, background: "var(--panel)" }}>
+<motion.section id="overview" className="panel hero-balance" data-motion-card initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.985 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: 0.12 }} whileHover={reduceMotion ? undefined : { y: -3, transition: { duration: 0.2 } }} transition={{ duration: 0.55, ease: "easeOut" }} style={{ padding: "22px 24px", marginBottom: 16, background: "var(--panel)" }}>
         <div className="muted" style={{ fontSize: 12, letterSpacing: 1, fontWeight: 700 }}>TOTAL SALDO</div>
         <div className="money-value" style={{ fontSize: "clamp(32px,6vw,48px)", fontWeight: 800, margin: "8px 0" }}>{formatIDR(balance)}</div>
         <div className="muted" style={{ fontSize: 13 }}>Saldo awal {formatIDR(opening)} + pemasukan − pengeluaran</div>
-      </section>
+      </motion.section>
 )}
 
       {isDashboard && (
@@ -663,13 +691,13 @@ export default function FinTrackApp() {
         <Summary title="Pengeluaran bulan ini" value={monthExpense} color="var(--red)" icon={<CalendarDays size={19}/>}/>
       </section>
 )}{isDashboard && <>
-        <section className="dashboard-quick-actions reveal-on-scroll" aria-label="Aksi cepat">
+        <section className="dashboard-quick-actions reveal-on-scroll" data-gsap-reveal aria-label="Aksi cepat">
           <div><span className="eyebrow">AKSI CEPAT</span><h2>Mulai catat transaksi</h2><p className="muted">Catat pemasukan atau pengeluaran tanpa berpindah halaman.</p></div>
           <div className="quick-action-buttons"><button onClick={() => openNew("income")} className="quick-action income"><ArrowDownLeft size={17}/> Pemasukan</button><button onClick={() => openNew("expense")} className="quick-action expense"><ArrowUpRight size={17}/> Pengeluaran</button></div>
         </section>
-        <section className="support-hub reveal-on-scroll">
+        <section className="support-hub reveal-on-scroll" data-gsap-reveal>
           <div className="support-heading"><div><span className="eyebrow">RUANG KERJA</span><h2>Fitur pendukung</h2><p className="muted">Buka alat keuangan sesuai kebutuhanmu.</p></div><span className="support-count">08 TOOLS</span></div>
-          <div className="support-grid">
+          <div className="support-grid" data-gsap-stagger>
             <Link href="/recurring"><span className="support-icon"><RefreshCw size={17}/></span><span><strong>Transaksi rutin</strong><small>Jadwal berulang</small></span><span className="support-arrow">↗</span></Link>
             <Link href="/insights"><span className="support-icon"><TrendingUp size={17}/></span><span><strong>Insight cerdas</strong><small>Pola & rekomendasi</small></span><span className="support-arrow">↗</span></Link>
             <Link href="/planning"><span className="support-icon"><CalendarDays size={17}/></span><span><strong>Perencanaan</strong><small>Forecast & tabungan</small></span><span className="support-arrow">↗</span></Link>
@@ -680,14 +708,14 @@ export default function FinTrackApp() {
             <Link href="/reports"><span className="support-icon"><Download size={17}/></span><span><strong>Ekspor data</strong><small>CSV & PDF</small></span><span className="support-arrow">↗</span></Link>
           </div>
         </section>
-        <section className="panel recent-transactions reveal-on-scroll">
+        <section className="panel recent-transactions reveal-on-scroll" data-gsap-reveal>
           <div className="recent-heading"><div><span className="eyebrow">AKTIVITAS TERBARU</span><h2>Transaksi terakhir</h2></div><Link href="/transactions">Lihat semua <span>↗</span></Link></div>
           {transactions.slice(0,5).length ? transactions.slice(0,5).map(tx => <div className="recent-row" key={tx.id}><div><strong>{tx.description || (tx.type === "income" ? "Pemasukan" : "Pengeluaran")}</strong><small>{tx.transaction_date} · {categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"}</small></div><strong className={tx.type === "income" ? "income-text" : "expense-text"}>{tx.type === "income" ? "+" : "−"} {formatIDR(Number(tx.amount))}</strong></div>) : <p className="muted">Belum ada transaksi. Catat transaksi pertamamu di atas.</p>}
         </section>
       </>}
 
       {(isDashboard || routeKey === "analytics") && (
-<section id="analytics" className="panel section-card reveal-on-scroll analytics-shell" style={{ padding: 19, marginBottom: 16 }}>
+<section id="analytics" className="panel section-card reveal-on-scroll analytics-shell" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div className="analytics-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Analisis keuangan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Tren enam bulan terakhir · berdasarkan transaksi yang tercatat</p></div>
           <button onClick={exportTransactions} style={button}><Download size={16}/> Ekspor CSV</button>
@@ -698,15 +726,15 @@ export default function FinTrackApp() {
           <div style={{ background: "var(--bg)", borderRadius: 11, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Perubahan pengeluaran</div><strong style={{ display: "block", marginTop: 6, fontSize: 18, color: expenseChange === null ? "var(--text)" : expenseChange > 0 ? "var(--red)" : "var(--green)" }}>{expenseChange === null ? "—" : `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}%`}</strong><span className="muted" style={{ display: "block", fontSize: 11, lineHeight: 1.5, marginTop: 5 }}>{expenseChangeMessage ?? "dibanding bulan lalu"}</span></div>
         </div>
         <div className="analytics-bento" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))", gap: 18 }}>
-          <div className="bento-chart bento-chart-primary"><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pemasukan vs pengeluaran</h3>{analyticsMonths.some(item => item.income > 0 || item.expense > 0) ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><BarChart data={analyticsMonths} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)"/><XAxis dataKey="month" tick={{ fill: "var(--muted)", fontSize: 11 }}/><YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={v => v >= 1000000 ? `${(v/1000000).toFixed(0)}jt` : v >= 1000 ? `${(v/1000).toFixed(0)}rb` : String(v)} width={48}/><Tooltip labelFormatter={label => `Bulan: ${label}`} formatter={(value) => formatIDR(Number(value))}/><Legend/><Bar dataKey="income" name="Pemasukan" fill="#16834b" radius={[4,4,0,0]}/><Bar dataKey="expense" name="Pengeluaran" fill="#d34b4b" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div> : <div className="chart-empty-state"><TrendingUp size={25}/><strong>Belum ada riwayat transaksi</strong><span>Grafik akan menampilkan tren setelah transaksi pemasukan atau pengeluaran dicatat.</span></div>}</div>
-          <div className="bento-chart bento-chart-secondary"><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip labelFormatter={label => String(label)} formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</div>
+          <MotionCard className="bento-chart bento-chart-primary"><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pemasukan vs pengeluaran</h3>{analyticsMonths.some(item => item.income > 0 || item.expense > 0) ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><BarChart data={analyticsMonths} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="var(--line)"/><XAxis dataKey="month" tick={{ fill: "var(--muted)", fontSize: 11 }}/><YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickFormatter={v => v >= 1000000 ? `${(v/1000000).toFixed(0)}jt` : v >= 1000 ? `${(v/1000).toFixed(0)}rb` : String(v)} width={48}/><Tooltip labelFormatter={label => `Bulan: ${label}`} formatter={(value) => formatIDR(Number(value))}/><Legend/><Bar dataKey="income" name="Pemasukan" fill="#16834b" radius={[4,4,0,0]}/><Bar dataKey="expense" name="Pengeluaran" fill="#d34b4b" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div> : <div className="chart-empty-state"><TrendingUp size={25}/><strong>Belum ada riwayat transaksi</strong><span>Grafik akan menampilkan tren setelah transaksi pemasukan atau pengeluaran dicatat.</span></div>}</MotionCard>
+          <MotionCard className="bento-chart bento-chart-secondary"><h3 style={{ fontSize: 14, margin: "0 0 12px" }}>Pengeluaran per kategori · bulan ini</h3>{expenseByCategory.length ? <div style={{ height: 260, width: "100%" }}><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={expenseByCategory} dataKey="amount" nameKey="name" cx="50%" cy="50%" outerRadius={86} innerRadius={42} paddingAngle={2}>{expenseByCategory.map((entry, index) => <Cell key={entry.name} fill={["#16834b","#e2a23a","#4285d4","#a56bd6","#d34b4b","#2e9c9c","#87938a"][index % 7]}/>)}</Pie><Tooltip labelFormatter={label => String(label)} formatter={(value) => formatIDR(Number(value))}/><Legend verticalAlign="bottom" height={42} wrapperStyle={{ fontSize: 11 }}/></PieChart></ResponsiveContainer></div> : <div className="muted" style={{ height: 260, display: "grid", placeItems: "center", textAlign: "center", fontSize: 13 }}>Belum ada pengeluaran tercatat pada bulan ini.</div>}</MotionCard>
         </div>
         {expenseChange !== null && <p className="muted" style={{ fontSize: 12, margin: "12px 0 0" }}><TrendingUp size={14} style={{ display: "inline", verticalAlign: "middle", marginRight: 5 }}/>{expenseChange > 0 ? "Pengeluaran bulan ini meningkat" : expenseChange < 0 ? "Pengeluaran bulan ini menurun" : "Pengeluaran bulan ini sama"} {Math.abs(expenseChange).toFixed(1)}% dibanding bulan sebelumnya.</p>}
       </section>
 )}
 
             {routeKey === "reports" && (
-<section id="reports" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" style={{ padding: 19, marginBottom: 16 }}>
+<section id="reports" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Reports & Export</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Laporan pemasukan, pengeluaran, arus kas, dan kategori untuk periode pilihan.</p></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -747,7 +775,7 @@ export default function FinTrackApp() {
 )}
 
 {routeKey === "recurring" && (
-<section id="recurring" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="recurring" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Recurring Transactions</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur transaksi harian, mingguan, atau bulanan. Jadwal diproses saat kamu menekan tombol, sehingga tidak ada transaksi otomatis tanpa konfirmasi.</p></div>
         <form onSubmit={createRecurringSchedule} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: 8, marginBottom: 16 }}>
           <input aria-label="Nama jadwal rutin" required maxLength={100} placeholder="Nama jadwal (contoh: Gaji)" value={recurringTitle} onChange={e=>setRecurringTitle(e.target.value)} style={field}/>
@@ -761,7 +789,7 @@ export default function FinTrackApp() {
         </form>
         {recurringSchedules.length ? <div style={{ display: "grid", gap: 10 }}>{recurringSchedules.map(schedule=>{
           const due = schedule.is_active && schedule.next_run_date <= todayLocal();
-          return <article key={schedule.id} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 12 }}>
+          return <motion.article key={schedule.id} initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: 0.14 }} whileHover={reduceMotion ? undefined : { y: -3, scale: 1.006, transition: { duration: 0.18 } }} transition={{ duration: 0.44, ease: "easeOut" }} data-motion-card style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10, flexWrap: "wrap" }}>
               <div><strong>{schedule.title}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{schedule.type==="income"?"Pemasukan":"Pengeluaran"} · {schedule.frequency==="daily"?"Harian":schedule.frequency==="weekly"?"Mingguan":"Bulanan"} · Berikutnya {schedule.next_run_date}</div><strong style={{ display: "block", marginTop: 5, color: schedule.type==="income"?"var(--green)":"var(--red)" }}>{formatIDR(Number(schedule.amount))}</strong></div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -771,13 +799,13 @@ export default function FinTrackApp() {
               </div>
             </div>
             <div style={{ marginTop: 8 }}><span className="muted" style={{ fontSize: 12 }}>{schedule.is_active ? due ? "Jadwal sudah jatuh tempo." : "Jadwal aktif." : "Jadwal dinonaktifkan."} Kategori: {categoryMap.get(schedule.category_id ?? "") ?? "Tanpa kategori"}</span></div>
-          </article>;
+          </motion.article>;
         })}</div> : <div className="muted" style={{ textAlign: "center", padding: 20, fontSize: 13 }}>Belum ada jadwal transaksi rutin.</div>}
       </section>
 )}
 
       {routeKey === "savings" && (
-<section id="goals" className="panel section-card reveal-on-scroll compact-finance-panel savings-page" style={{ padding: 19, marginBottom: 16 }}>
+<section id="goals" className="panel section-card reveal-on-scroll compact-finance-panel savings-page" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}><h2 style={{ margin: 0, fontSize: 19 }}>Target Keuangan & Tabungan</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Buat target tabungan dan catat setiap setoran untuk memantau progresnya.</p></div>
         <div className="finance-stat-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 mb-3">
           <FinanceStatCard label="Total target" value={formatIDR(totalSavingsTargets)} />
@@ -792,20 +820,20 @@ export default function FinTrackApp() {
         </form>
         {savingsGoalRows.length ? <div style={{ display: "grid", gap: 12 }}>{savingsGoalRows.map(goal => {
           const achieved = goal.percent >= 100;
-          return <article key={goal.id} style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
+          return <motion.article key={goal.id} initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: 0.14 }} whileHover={reduceMotion ? undefined : { y: -3, scale: 1.006, transition: { duration: 0.18 } }} transition={{ duration: 0.44, ease: "easeOut" }} data-motion-card style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 13 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10 }}><div><strong style={{ fontSize: 15 }}>{goal.title}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{formatIDR(goal.saved)} dari {formatIDR(Number(goal.target_amount))}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><strong style={{ color: achieved ? "var(--green)" : "var(--text)", fontSize: 14 }}>{goal.percent.toFixed(1)}%</strong><button type="button" disabled={busy} onClick={() => void deleteSavingsGoal(goal.id)} aria-label={"Hapus target " + goal.title} style={{ ...button, padding: 6, color: "var(--red)" }}><Trash2 size={14}/></button></div></div>
             <div style={{ height: 10, background: "var(--line)", borderRadius: 20, overflow: "hidden", marginTop: 11 }}><div style={{ width: Math.min(100, goal.percent) + "%", height: "100%", background: "var(--green)", borderRadius: 20 }}/></div>
             <div className="muted" style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 12, marginTop: 7 }}><span>{achieved ? "Target tercapai! Selamat 🎉" : "Sisa " + formatIDR(goal.remaining)}</span><span>{goal.target_date ? "Target tanggal " + goal.target_date : "Tanpa batas tanggal"}</span></div>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 12 }}><input aria-label={"Nominal setoran untuk " + goal.title} type="number" min="1" step="1" placeholder="Setoran (Rp)" value={contributionInputs[goal.id] ?? ""} onChange={e => setContributionInputs(current => ({ ...current, [goal.id]: e.target.value }))} style={{ ...field, flex: "1 1 150px" }}/><button type="button" disabled={busy} onClick={() => void addGoalContribution(goal.id)} style={primary}><Plus size={15}/> Catat setoran</button></div>
             <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{goal.monthsToGoal === null ? "Tambahkan setoran untuk menghitung estimasi waktu pencapaian." : "Estimasi tercapai " + goal.estimatedDate + " berdasarkan rata-rata setoran 90 hari terakhir."}</div>
             {goalContributions.filter(item => item.goal_id === goal.id).slice(0, 3).length > 0 && <div style={{ borderTop: "1px solid var(--line)", marginTop: 10, paddingTop: 9 }}><div style={{ fontSize: 12, fontWeight: 650, marginBottom: 5 }}>Setoran terbaru</div>{goalContributions.filter(item => item.goal_id === goal.id).slice(0, 3).map(item => <div key={item.id} className="muted" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, padding: "3px 0" }}><span>{item.contribution_date}</span><strong style={{ color: "var(--green)" }}>{formatIDR(Number(item.amount))}</strong></div>)}</div>}
-          </article>;
+          </motion.article>;
         })}</div> : <div className="muted" style={{ textAlign: "center", padding: 22, fontSize: 13 }}>Belum ada target tabungan. Buat target pertamamu di atas.</div>}
       </section>
 )}
 
       {routeKey === "insights" && (
-<section id="insights" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="insights" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 15 }}>
           <h2 style={{ margin: 0, fontSize: 19 }}>Insight Keuangan Cerdas</h2>
           <p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Ringkasan otomatis dan proyeksi sederhana berdasarkan transaksi bulan berjalan.</p>
@@ -851,7 +879,7 @@ export default function FinTrackApp() {
 )}
 
             {routeKey === "debts" && (
-<section id="debts" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="debts" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ marginBottom: 14 }}><h2 style={{ margin: 0, fontSize: 19 }}>Advanced Personal Finance</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Financial health, dana darurat, pola belanja, dan pengelolaan utang.</p></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 15 }}>
           <div style={{ background: "var(--bg)", borderRadius: 10, padding: 13 }}><div className="muted" style={{ fontSize: 12 }}>Financial Health Score</div><strong style={{ display: "block", fontSize: 25, marginTop: 5 }}>{financialHealthScore === null ? "—" : Math.round(financialHealthScore) + "/100"}</strong><span className="muted" style={{ fontSize: 11 }}>{financialHealthScore === null ? "Butuh riwayat transaksi" : financialHealthScore >= 80 ? "Kondisi terukur: kuat" : financialHealthScore >= 60 ? "Cukup sehat, masih bisa ditingkatkan" : "Perlu perhatian pada arus kas dan cadangan"}</span></div>
@@ -888,18 +916,18 @@ export default function FinTrackApp() {
             <input maxLength={500} aria-label="Catatan utang" placeholder="Catatan (opsional)" value={debtNotes} onChange={e => setDebtNotes(e.target.value)} style={field}/>
             <button disabled={busy} type="submit" style={primary}><Plus size={15}/> Simpan utang</button>
           </form>
-          {debts.length ? <div style={{ display: "grid", gap: 8 }}>{debts.map(item => <div key={item.id} style={{ border: "1px solid var(--line)", borderRadius: 9, padding: 11 }}>
+          {debts.length ? <div style={{ display: "grid", gap: 8 }}>{debts.map(item => <motion.div key={item.id} initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0, scale: 1 }} viewport={{ once: true, amount: 0.14 }} whileHover={reduceMotion ? undefined : { y: -3, scale: 1.006, transition: { duration: 0.18 } }} transition={{ duration: 0.44, ease: "easeOut" }} data-motion-card style={{ border: "1px solid var(--line)", borderRadius: 9, padding: 11 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "start" }}><div><strong style={{ fontSize: 13 }}>{item.creditor}</strong><div className="muted" style={{ fontSize: 11 }}>{({credit_card:"Kartu kredit",personal_loan:"Pinjaman pribadi",mortgage:"KPR",vehicle:"Kendaraan",paylater:"Paylater",other:"Lainnya"})[item.debt_type]} · {item.status === "paid" ? "Lunas" : "Aktif"}</div></div><strong style={{ color: item.status === "paid" ? "var(--green)" : "var(--red)", whiteSpace: "nowrap" }}>{formatIDR(Number(item.outstanding_amount))}</strong></div>
             <div className="muted" style={{ fontSize: 11, marginTop: 5 }}>Cicilan: {formatIDR(Number(item.monthly_payment))}/bulan · Bunga: {Number(item.interest_rate)}%{item.due_date ? " · Jatuh tempo: " + item.due_date : ""}</div>
             <div style={{ display: "flex", gap: 7, marginTop: 8 }}><button disabled={busy} onClick={() => void updateDebtBalance(item)} style={{ ...button, padding: "6px 9px", fontSize: 11 }}>Perbarui sisa utang</button><button disabled={busy} onClick={() => void deleteDebt(item)} style={{ ...button, padding: "6px 9px", fontSize: 11, color: "var(--red)" }}>Hapus</button></div>
-          </div>)}</div> : <p className="muted" style={{ fontSize: 12, textAlign: "center" }}>Belum ada catatan utang.</p>}
+          </motion.div>)}</div> : <p className="muted" style={{ fontSize: 12, textAlign: "center" }}>Belum ada catatan utang.</p>}
         </div>
         <p className="muted" style={{ fontSize: 11, margin: "12px 0 0" }}>Financial Health Score adalah indikator edukatif berbasis data yang tersedia, bukan penilaian kredit atau nasihat keuangan. Saldo akun dipakai sebagai proksi dana darurat; pindahkan saldo rekening yang tidak likuid secara manual dalam interpretasi pribadi.</p>
       </section>
 )}
 
       {routeKey === "planning" && (
-<section id="planning" className="panel section-card reveal-on-scroll" style={{ padding: 19, marginBottom: 16 }}>
+<section id="planning" className="panel section-card reveal-on-scroll" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Financial Planning & Forecasting</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Simulasi berdasarkan rata-rata transaksi tiga bulan kalender sebelumnya.</p></div>
           <select aria-label="Jangka waktu proyeksi" value={forecastMonths} onChange={e => setForecastMonths(Number(e.target.value) as 3 | 6 | 12)} style={field}><option value={3}>3 bulan</option><option value={6}>6 bulan</option><option value={12}>12 bulan</option></select>
@@ -938,7 +966,7 @@ export default function FinTrackApp() {
 )}
 
 {routeKey === "budgets" && (
-<section id="budgets" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" style={{ padding: 19, marginBottom: 16 }}>
+<section id="budgets" className="panel section-card reveal-on-scroll compact-finance-panel budget-page" data-gsap-reveal style={{ padding: 19, marginBottom: 16 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 15 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Budget Management</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>Atur batas pengeluaran per kategori setiap bulan.</p></div>
           <input className="finance-control" aria-label="Bulan anggaran" type="month" value={budgetMonth} onChange={e => setBudgetMonth(e.target.value || todayLocal().slice(0, 7))} style={{ width: 155, padding: 9, border: "1px solid var(--line)", borderRadius: 9, background: "var(--panel)", color: "var(--text)" }}/>
@@ -955,17 +983,17 @@ export default function FinTrackApp() {
         </form>
         {budgetRows.length ? <div className="budget-list" style={{ display: "grid", gap: 12 }}>{budgetRows.map(item => {
           const exceeded = item.percent >= 100; const warning = item.percent >= 80;
-          return <div key={item.id} style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 12 }}>
+          return <MotionCard key={item.id} className="budget-motion-card" style={{ border: "1px solid var(--line)", borderRadius: 11, padding: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 10 }}><div><strong style={{ fontSize: 14 }}>{item.categoryName}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{formatIDR(item.spent)} dari {formatIDR(Number(item.amount))}</div></div><div style={{ display: "flex", alignItems: "center", gap: 8 }}><strong style={{ color: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--green)", fontSize: 13 }}>{item.percent.toFixed(0)}%</strong><button aria-label={"Hapus anggaran " + item.categoryName} disabled={busy} onClick={() => void deleteBudget(item.id)} style={{ ...button, padding: 6, color: "var(--red)" }}><Trash2 size={14}/></button></div></div>
             <div style={{ height: 9, background: "var(--line)", borderRadius: 20, overflow: "hidden", marginTop: 10 }}><div style={{ height: "100%", width: Math.min(item.percent, 100) + "%", background: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--green)", borderRadius: 20, transition: "width .2s" }}/></div>
             <div style={{ fontSize: 12, marginTop: 7, color: exceeded ? "var(--red)" : warning ? "#d49a24" : "var(--muted)" }}>{exceeded ? "Anggaran terlampaui. Pertimbangkan untuk menahan pengeluaran." : warning ? "Peringatan: anggaran sudah terpakai minimal 80%." : "Anggaran masih dalam batas aman."}</div>
-          </div>;
+          </MotionCard>;
         })}</div> : <div className="muted" style={{ textAlign: "center", padding: 24, fontSize: 13 }}>Belum ada anggaran untuk bulan ini. Tambahkan anggaran kategori pertamamu.</div>}
       </section>
 )}
 
       {routeKey === "transactions" && (
-<section id="transactions" className="panel section-card reveal-on-scroll compact-finance-panel transactions-page" style={{ padding: 19 }}>
+<section id="transactions" className="panel section-card reveal-on-scroll compact-finance-panel transactions-page" data-gsap-reveal style={{ padding: 19 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 16 }}>
           <div><h2 style={{ margin: 0, fontSize: 19 }}>Riwayat transaksi</h2><p className="muted" style={{ margin: "4px 0 0", fontSize: 13 }}>{visibleTransactions.length} transaksi ditampilkan</p></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -981,7 +1009,7 @@ export default function FinTrackApp() {
         </div>
 
         {loading ? <p className="muted loading-state" style={{ padding: 22, textAlign: "center" }}>Memuat data…</p> : visibleTransactions.length === 0 ? <div className="empty-state" style={{ textAlign: "center", padding: "36px 12px" }}><Wallet size={30} color="var(--muted)"/><p style={{ fontWeight: 650 }}>{transactions.length ? "Transaksi tidak ditemukan" : "Belum ada transaksi"}</p><p className="muted" style={{ fontSize: 13 }}>Catat transaksi pertamamu menggunakan tombol di atas.</p></div> :
-          <div className="transaction-list">{visibleTransactions.map(tx => <div className="transaction-row" key={tx.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "13px 0", borderTop: "1px solid var(--line)" }}>
+          <div className="transaction-list">{visibleTransactions.map(tx => <motion.div className="transaction-row" key={tx.id} data-motion-card initial={reduceMotion ? false : { opacity: 0, y: 10 }} whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} whileHover={reduceMotion ? undefined : { x: 3, transition: { duration: 0.16 } }} transition={{ duration: 0.36, ease: "easeOut" }} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "13px 0", borderTop: "1px solid var(--line)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
               <div style={{ width: 38, height: 38, borderRadius: 12, display: "grid", placeItems: "center", flexShrink: 0, color: tx.type === "income" ? "var(--green)" : "var(--red)", background: tx.type === "income" ? "color-mix(in srgb,var(--green) 12%,transparent)" : "color-mix(in srgb,var(--red) 12%,transparent)" }}>{tx.type === "income" ? <ArrowDownLeft size={19}/> : <ArrowUpRight size={19}/>}</div>
               <div style={{ minWidth: 0 }}><strong style={{ fontSize: 14, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tx.description || (tx.type === "income" ? "Pemasukan" : "Pengeluaran")}</strong><div className="muted" style={{ fontSize: 12, marginTop: 3 }}>{tx.transaction_date} · {categoryMap.get(tx.category_id ?? "") ?? "Tanpa kategori"}</div></div>
@@ -991,7 +1019,7 @@ export default function FinTrackApp() {
               <button aria-label="Edit transaksi" onClick={() => openEdit(tx)} style={{ ...button, padding: 7 }}><Pencil size={15}/></button>
               <button aria-label="Hapus transaksi" disabled={busy} onClick={() => void deleteTransaction(tx)} style={{ ...button, padding: 7, color: "var(--red)" }}><Trash2 size={15}/></button>
             </div>
-          </div>)}</div>}
+          </motion.div>)}</div>}
         <p className="muted" role="status" style={{ fontSize: 12, margin: "14px 0 0" }}>{message}</p>
       </section>
 )}
@@ -1034,7 +1062,7 @@ export default function FinTrackApp() {
 }
 
 function Summary({ title, value, color, icon }: { title: string; value: number; color: string; icon: React.ReactNode }) {
-  return <div className="panel" style={{ padding: 16 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="muted" style={{ fontSize: 12 }}>{title}</span><span style={{ color }}>{icon}</span></div><div className="money-value" style={{ fontSize: 21, fontWeight: 750, marginTop: 10 }}>{formatIDR(value)}</div></div>;
+  return <MotionCard className="panel" style={{ padding: 16 }}><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="muted" style={{ fontSize: 12 }}>{title}</span><span style={{ color }}>{icon}</span></div><div className="money-value" style={{ fontSize: 21, fontWeight: 750, marginTop: 10 }}>{formatIDR(value)}</div></MotionCard>;
 }
 function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return <div role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }} style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,.55)", display: "grid", placeItems: "center", padding: 16 }}>
